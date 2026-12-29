@@ -3,30 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>배움의 사각지대</title>
-<link rel="stylesheet" href="style.css">
+<title>강의 사각지대 검사기</title>
+<link rel="stylesheet" href="checker.css">
 </head>
 <body>
-<header class="top">
-  <p id="brand">배움의 사각지대</p>
-  <button type="button" id="listen" hidden></button>
-  <div id="tools" hidden>
-    <span id="chosen"></span>
-    <button type="button" id="change"></button>
-  </div>
-  <p id="draft" hidden></p>
-  <p id="storage-note" role="status"></p>
+<header class="bar">
+  <p class="brand">강의 사각지대 검사기</p>
+  <nav aria-label="순서"><ol id="steps"></ol></nav>
 </header>
 
-<!-- 화면 내용은 script.js가 여기에 그립니다 -->
+<!-- 화면 내용은 checker.js가 여기에 그립니다 -->
 <main id="screen">
   <p>이 글이 계속 보이면 파일을 다 불러오지 못한 것입니다. 압축 파일(zip)이라면 먼저 압축을 풀고, 폴더 안의 index.html을 열어 주세요.</p>
-  <noscript>이 수업을 보려면 브라우저의 자바스크립트를 켜 주세요.</noscript>
+  <noscript>브라우저의 자바스크립트를 켜 주세요.</noscript>
 </main>
 
-<footer class="bottom" id="footer">AI로 초안을 만들고 선택에 따라 보여 주는 시범 웹입니다</footer>
+<footer><a class="button" href="student.html" target="_blank" rel="noopener">학생 화면 체험 (새 창)</a></footer>
 
-<script src="content.js"></script>
-<script src="script.js"></script>
+<!-- 화면 4. 화면 끄고 들어보기 -->
+<dialog id="dark" aria-labelledby="dark-title">
+  <h1 id="dark-title" tabindex="-1">지금 소리로만 듣고 있어요</h1>
+  <p id="dark-note" role="status"></p>
+  <div id="dark-text" tabindex="0" role="group" aria-label="강의 글" hidden></div>
+  <div class="buttons">
+    <button type="button" id="dark-show" aria-pressed="false">글자 보기</button>
+    <button type="button" id="dark-before">고치기 전 듣기</button>
+    <button type="button" id="dark-after">고친 후 듣기</button>
+    <button type="button" id="dark-stop">멈추기</button>
+    <button type="button" id="dark-end">끝내기</button>
+  </div>
+</dialog>
+
+<script src="checker-rules.js"></script>
+<script src="checker.js"></script>
 </body>
 </html>

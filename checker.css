@@ -1,0 +1,85 @@
+:root {
+  --page: #f6f3ea;
+  --box: #fffdf7;
+  --ink: #16282f;
+  --accent: #0b5563;
+  --yellow: #ffd23f;
+  --line: #6f7b7e;
+  --error: #9b1c1c;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: 18px; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+main, footer { max-width: 48rem; margin: 0 auto; padding: 1rem; }
+footer { padding-bottom: 2rem; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; align-items: center; padding: 0.5rem 1rem; background: var(--ink); color: #fff; }
+.bar p { margin: 0; font-weight: 700; }
+#steps { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; }
+#steps li + li::before { content: "›"; content: "›" / ""; margin: 0 0.4rem; }
+#steps [aria-current] { font-weight: 700; text-decoration: underline; text-underline-offset: 0.35em; }
+#steps button { min-height: 2.5rem; padding: 0 0.25rem; border: 0; background: none; color: #fff; font-weight: 400; }
+
+h1 { margin: 0.5rem 0 1rem; font-size: 1.6rem; line-height: 1.4; }
+h2 { margin: 1.25rem 0 0.25rem; font-size: 1rem; }
+p { margin: 0 0 0.75rem; }
+h1:focus { outline: none; }
+:focus-visible { outline: 4px solid var(--accent); outline-offset: 2px; }
+.bar :focus-visible, dialog :focus-visible { outline-color: var(--yellow); }
+
+button, .button {
+  display: inline-block;
+  min-height: 48px;
+  padding: 0.5rem 1.25rem;
+  border: 2px solid var(--accent);
+  background: var(--box);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+button.main { background: var(--accent); color: #fff; }
+button:disabled { border: 2px dashed var(--line); background: var(--page); color: #4a5558; cursor: not-allowed; }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+
+.field { margin-bottom: 1rem; }
+.field > label, legend { font-weight: 700; }
+input[type="text"], textarea { width: 100%; min-height: 48px; padding: 0.6rem 0.75rem; border: 1px solid var(--line); background: var(--box); color: var(--ink); font: inherit; }
+textarea { display: block; resize: vertical; }
+fieldset { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0 0 1rem; padding: 0; border: 0; }
+fieldset label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; }
+input[type="radio"] { width: 1.3rem; height: 1.3rem; accent-color: var(--accent); }
+.error { color: var(--error); font-weight: 700; }
+.error:empty { display: none; }
+
+.counts { padding: 0.6rem 1rem; background: var(--ink); color: #fff; font-weight: 700; }
+.sentences { margin: 0; padding: 0; list-style: none; }
+.sentence { width: 100%; padding: 0.5rem; border: 0; border-bottom: 1px solid var(--line); background: var(--box); color: var(--ink); font-weight: 400; text-align: start; }
+mark { padding: 0.1em 0.25em; background: var(--yellow); color: var(--ink); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.why { padding: 0.75rem 1rem; border-inline-start: 6px solid var(--accent); background: #e5ecef; }
+.why h2 { margin-top: 0; }
+.why p { margin: 0; }
+.tag { font-weight: 700; }
+.why .tag:not(:first-of-type) { margin-top: 0.75rem; }
+
+.box { margin-bottom: 0.75rem; padding: 0.6rem 0.75rem; border: 1px solid var(--line); background: var(--box); white-space: pre-wrap; }
+.suggestion { background: #fff0bf; }
+.small { font-size: 0.9rem; }
+
+#dark { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 1.5rem; border: 0; background: #000; color: #fff; overflow: auto; }
+#dark[open] { display: flex; flex-direction: column; }
+#dark::backdrop { background: #000; }
+#dark-text { margin: auto 0; font-size: 1.5rem; font-weight: 700; white-space: pre-wrap; }
+#dark .buttons { margin-top: auto; padding-top: 1.5rem; }
+#dark button { border-color: #fff; background: #000; color: #fff; }
+#dark button[aria-pressed="true"] { background: #fff; color: #000; }
