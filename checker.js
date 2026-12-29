@@ -1,5 +1,6 @@
 "use strict";
 // 강의 사각지대 검사기: 화면 1 강의 넣기, 2 막히는 곳 찾기, 3 AI 제안 확인하기, 4 화면 끄고 들어보기
+// 학생용 파일은 checker-student.js가 만든다.
 // 강의 글은 언제나 글자로만 넣는다(textContent). HTML로 읽지 않는다.
 
 const $ = (id) => document.getElementById(id);
@@ -25,7 +26,7 @@ let step = 1;
 function startWork() {
   const units = splitSentences(input.text).map((text, i) => ({ id: `s${i + 1}`, n: i + 1, before: text, text }));
   const isExample = input.text.trim() === EXAMPLE.text && input.notes.trim() === EXAMPLE.notes;
-  work = { units, items: [], minutes: input.minutes, isExample };
+  work = { units, items: [], minutes: input.minutes, title: input.title, isExample };
   recheck();
 }
 
@@ -93,11 +94,11 @@ function show(next) {
     const label = `${n} ${name}`;
     const li = el("li");
     if (n === step) li.append(el("span", { textContent: label, "aria-current": "step" }));
-    else if (n === 1 || (n === 2 && work) || (n === 3 && work && work.items.length)) li.append(button(label, () => show(n)));
+    else if (n === 1 || (n === 2 && work) || (n === 3 && work && work.items.length) || (n === 4 && work && !count("open"))) li.append(button(label, () => show(n)));
     else li.append(el("span", { textContent: label }));
     return li;
   }));
-  $("screen").replaceChildren(...[drawInput, drawFind, drawReview][step - 1]());
+  $("screen").replaceChildren(...[drawInput, drawFind, drawReview, drawStudent][step - 1]());
   $("screen").querySelector("h1").focus();
   window.scrollTo(0, 0);
 }
@@ -225,7 +226,7 @@ function drawFind() {
     rows.length ? list : el("p", { textContent: work.items.length ? "남은 곳이 없어요." : "규칙으로 찾은 막히는 곳이 없어요." }),
     el("div", { className: "buttons" },
       button("화면 끄고 들어보기", openDark),
-      ...(open.length ? [button("AI 제안 받기", () => show(3), { className: "main" })] : [])),
+      ...(open.length ? [button("AI 제안 받기", () => show(3), { className: "main" })] : [toStudent()])),
   ];
 }
 
@@ -241,8 +242,8 @@ function drawReview() {
     return [
       heading("AI 제안 확인하기"),
       el("p", { className: "counts", textContent: `남은 곳 0개 | 고친 곳 ${count("fixed")}개 | 문제없음 ${count("ignored")}개` }),
-      el("p", { textContent: "모두 확인했어요. [학생용 파일 만들기]는 아직 만들지 않았어요." }),
-      el("div", { className: "buttons" }, button("화면 끄고 들어보기", openDark)),
+      el("p", { textContent: "모두 확인했어요. 이제 학생용 파일에 들어갈 내용을 확인해 주세요." }),
+      el("div", { className: "buttons" }, button("화면 끄고 들어보기", openDark), toStudent()),
     ];
   }
 
@@ -304,6 +305,41 @@ function drawReview() {
     ...(suggestion && FROM_NOTES.includes(item.reason) ? [el("p", { className: "tag", textContent: "근거: 교수님이 적은 “화면 내용”" })] : []),
     message,
     el("div", { className: "buttons" }, accept, edit, ignore),
+  ];
+}
+
+/* ---------- 학생용 파일 만들기 ---------- */
+
+const toStudent = () => button("학생용 수업 확인하기", () => show(4), { className: "main" });
+
+// 파일에 들어갈 쉬운 말, 말 풀이, 3문제를 교수님이 먼저 본다 (21장: 확인한 뒤에만 쓴다)
+function drawStudent() {
+  const data = studentData();
+  const units = data.parts.flatMap((p) => p.units);
+  const easy = units.filter((u) => u.easy);
+  const terms = [...new Set(data.parts.flatMap((p) => p.terms))];
+  const missing = [!easy.length && "쉬운 말", !terms.length && "말 풀이", !data.questions.length && "3문제"].filter(Boolean);
+  const done = el("p", { role: "status" });
+  const section = (title, list) => (list.length ? [el("h2", { textContent: title }), ...list] : []);
+  const list = (rows) => el("ul", { className: "check" }, ...rows);
+  return [
+    heading("학생용 수업"),
+    el("p", { className: "counts", textContent: `${data.title} | ${data.parts.length}부분` }),
+    el("p", { textContent: "학생용 파일에 들어갈 내용이에요. 읽어 보고 파일을 만들어 주세요." }),
+    ...(missing.length ? [el("p", { className: "tag", textContent: `이 파일에는 ${missing.join(", ")} 내용이 없어요. 없는 것은 빼고 만들어요.` })] : []),
+    ...section("쉬운 말", easy.length ? [list(easy.map((u) => el("li", {},
+      el("p", { textContent: `${u.n ? `${u.n}번 문장` : `${u.after}번 뒤에 넣은 말`}: ${u.text.join(" ")}` }),
+      el("p", { className: "tag", textContent: `쉬운 말: ${u.easy.join(" ")}` }))))] : []),
+    ...section("말 풀이", terms.length ? [list(terms.map((t) => el("li", { textContent: `${t.term}: ${t.mean}` })))] : []),
+    ...section("3문제", data.questions.length ? [list(data.questions.map((q, i) => el("li", {},
+      el("p", { className: "tag", textContent: `${i + 1}. ${q.q}` }),
+      ...q.options.map((o, k) => el("p", { textContent: `${k + 1}) ${o}${k === q.answer ? " [정답]" : ""}` })),
+      el("p", { textContent: `해설: ${q.why}` }))))] : []),
+    ...(work.isExample ? [el("p", { className: "small", textContent: "AI가 미리 만든 예시" })] : []),
+    el("div", { className: "buttons" }, button("학생용 파일 만들기", () => {
+      done.textContent = `“${downloadStudentFile()}” 파일을 만들었어요. 받은 파일을 열어 확인해 보세요.`;
+    }, { className: "main" })),
+    done,
   ];
 }
 
