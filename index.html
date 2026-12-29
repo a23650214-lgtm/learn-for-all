@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>강의 사각지대 검사기</title>
-<link rel="stylesheet" href="checker.css">
+<title>배움의 사각지대</title>
 <link rel="stylesheet" href="learner.css">
 </head>
 <body>
-<header class="bar">
-  <p class="brand">강의 사각지대 검사기</p>
-  <nav aria-label="순서"><ol id="steps"></ol></nav>
+<header class="top">
+  <p>배움의 사각지대</p>
+  <div>
+    <button type="button" id="big" aria-pressed="false">큰 글자</button>
+    <button type="button" id="dark" aria-pressed="false">진한 화면</button>
+  </div>
 </header>
 
 <!-- 화면 내용은 learner.js가 여기에 그립니다 -->
@@ -20,7 +22,6 @@
 </main>
 
 <script src="checker-rules.js"></script>
-<script src="checker-student.js"></script>
 <script src="learner.js"></script>
 </body>
 </html>
