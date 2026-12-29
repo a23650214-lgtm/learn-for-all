@@ -1,0 +1,8 @@
+/* 학생이 쓰는 검사기에만 필요한 모양. 나머지는 checker.css를 함께 쓴다 */
+.lead { font-size: 1.1rem; }
+.help h2 { margin-top: 0; }
+.help > li { margin-bottom: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--line); }
+.help .easy { margin: 0.5rem 0; padding: 0.5rem 0.75rem; background: #fff0bf; }
+.pick { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; font-weight: 700; cursor: pointer; }
+.pick input { flex: none; width: 1.4rem; height: 1.4rem; accent-color: var(--accent); }
+#lesson { display: block; width: 100%; min-height: 24rem; border: 1px solid var(--line); background: var(--page); }
