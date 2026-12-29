@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>옆자리 AI</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><p>옆자리 AI</p></header>
+
+<!-- 화면 1. 도움 고르기 (처음 한 번) -->
+<main id="choose" hidden>
+  <h1 tabindex="-1">어떤 도움이 필요하세요? (여러 개 가능)</h1>
+  <p>온라인 강의를 듣는 동안, 고른 도움을 AI가 옆에서 바로 줘요.</p>
+  <div class="helps"></div>
+  <p class="keys"><kbd>1</kbd>~<kbd>4</kbd> 켜고 끄기, <kbd>Enter</kbd> 강의 시작, <kbd>Space</kbd> 안내 듣기</p>
+  <div class="buttons">
+    <button type="button" id="start" class="main">강의 시작</button>
+    <button type="button" id="guide">안내를 소리로 듣기</button>
+  </div>
+  <p id="choose-note" role="status"></p>
+</main>
+
+<!-- 화면 2. 강의 듣기 -->
+<main id="lecture" hidden>
+  <div class="bar">
+    <h1 tabindex="-1">매출과 남는 돈의 차이</h1>
+    <p id="progress"></p>
+    <div class="tools">
+      <button type="button" id="prev">앞 문장</button>
+      <button type="button" id="speed"></button>
+      <button type="button" id="smaller" aria-label="자막 작게">자막 −</button>
+      <button type="button" id="larger" aria-label="자막 크게">자막 +</button>
+    </div>
+  </div>
+  <p id="note" role="status"></p>
+  <div id="stage">
+    <div id="slide"></div>
+    <section id="help" aria-label="AI 도움말" hidden></section>
+  </div>
+  <p class="foot">AI가 미리 분석한 예시 강의로 보여주는 시범 웹입니다. 강의 내용은 가상입니다.</p>
+  <!-- 자막과 버튼은 늘 화면 맨 아래에 있다 -->
+  <div id="dock">
+  <section id="caption" aria-label="자막" tabindex="0"></section>
+  <div id="controls">
+    <button type="button" id="play" class="main"></button>
+    <button type="button" id="easy">쉽게</button>
+    <button type="button" id="big" aria-pressed="false">크게</button>
+    <button type="button" id="ask">질문</button>
+    <button type="button" id="change">도움 바꾸기</button>
+  </div>
+  </div>
+</main>
+
+<!-- 끝난 뒤 -->
+<main id="after" hidden></main>
+
+<footer class="foot">AI가 미리 분석한 예시 강의로 보여주는 시범 웹입니다. 강의 내용은 가상입니다.</footer>
+
+<dialog id="change-box" aria-labelledby="change-title">
+  <h2 id="change-title">도움 바꾸기</h2>
+  <div class="helps"></div>
+  <button type="button" id="keys"></button>
+  <p id="key-list">Space 재생/멈춤, ← 앞 문장, E 쉽게, B 크게, + - 자막 크기, Q 질문, S AI 설명 건너뛰기, H 도움말 듣기</p>
+  <div class="buttons">
+    <button type="button" id="change-close" class="main">강의로 돌아가기</button>
+    <button type="button" id="key-guide">단축키 안내 듣기</button>
+  </div>
+</dialog>
+
+<dialog id="ask-box" aria-labelledby="ask-title"></dialog>
+
+<noscript>브라우저의 자바스크립트를 켜 주세요.</noscript>
+<script src="lecture.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
