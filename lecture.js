@@ -74,6 +74,7 @@ const QUESTIONS = [
 const TEXT = {
   screenHelp: ["{n}번째 문장 화면 설명", "What sentence {n} shows on screen", "Mô tả màn hình của câu {n}"],
   easyHelp: ["{n}번째 문장 쉬운 설명", "Sentence {n} in easy words", "Giải thích dễ hiểu câu {n}"],
+  past: ["지난 설명 {n}개", "Earlier explanations: {n}", "Giải thích trước: {n}"],
   soundHelp: ["손님 녹음", "Customer recording", "Ghi âm khách hàng"],
   again: ["다시 듣기", "Listen again", "Nghe lại"],
   resume: ["강의 이어 듣기", "Continue the lecture", "Nghe tiếp bài giảng"],
@@ -89,6 +90,7 @@ const TEXT = {
   close: ["닫기", "Close", "Đóng"],
   ended: ["강의를 끝까지 들었어요", "You finished the lecture", "Bạn đã nghe hết bài giảng"],
   stuckCount: ["막혔던 곳이 {n}군데 있어요.", "There are {n} places where you got stuck.", "Có {n} chỗ bạn thấy khó."],
+  stuckOne: ["막혔던 곳이 1군데 있어요.", "There is 1 place where you got stuck.", "Có 1 chỗ bạn thấy khó."],
   review: ["다시 보기", "Review", "Xem lại"],
   justFinish: ["그냥 마치기", "Just finish", "Kết thúc luôn"],
   noStuck: ["막힌 곳 없이 들었어요", "You listened without getting stuck", "Bạn đã nghe mà không gặp chỗ khó"],
