@@ -151,3 +151,36 @@ dd { margin: 0 0 0.75rem; }
 
 dialog { max-width: min(30rem, calc(100% - 2rem)); padding: 1.25rem; border: 2px solid var(--accent); background: var(--box); color: var(--text); }
 dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+
+/* 교수자용 수업 만들기 */
+.small { margin-top: 2.5rem; }
+.small button { border-width: 1px; font-size: 0.9rem; font-weight: 400; }
+.big .small button { font-size: 1rem; }
+button:disabled { border-color: var(--line); background: var(--page); color: var(--sub); border-style: dashed; cursor: not-allowed; }
+input[type="text"], textarea, select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--box);
+  color: var(--text);
+  font: inherit;
+}
+textarea { resize: vertical; }
+.teacher .field { margin-bottom: 1.25rem; }
+.teacher .field > label { font-weight: 700; }
+.teacher h2 { margin-top: 2.5rem; font-size: 1.3rem; }
+.teacher h3 { margin: 2rem 0 0.75rem; padding-top: 1rem; border-top: 2px solid var(--accent); font-size: 1.15rem; }
+.teacher h4 { margin: 0; font-size: 1rem; }
+.teacher .buttons { margin-top: 1rem; }
+.four { display: grid; gap: 0.5rem 0.75rem; }
+@media (min-width: 45em) { .four { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 65em) { html:not(.big) .four { grid-template-columns: repeat(4, 1fr); } }
+.four textarea { field-sizing: content; }
+.problems ul { margin: 0 0 1rem; padding: 0; list-style: none; }
+.problems li { margin-bottom: 0.5rem; }
+.problems button { border-color: var(--wrong); color: var(--wrong); font-weight: 400; text-align: left; }
+@media (min-width: 60em) {
+  body:has(.teacher) :is(.top, main, .bottom) { max-width: 72rem; }
+}
