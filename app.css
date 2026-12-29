@@ -22,12 +22,14 @@ header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.25rem; 
 header p { margin: 0; }
 footer { padding: 1rem; font-size: 0.85rem; }
 #class { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); }
-nav { padding: 0.75rem; border-inline-end: 2px solid var(--navy); }
+nav { grid-column: 1; grid-row: 1; padding: 0.75rem; border-inline-end: 2px solid var(--navy); }
 nav ol { margin: 0.5rem 0 0; padding: 0; list-style: none; }
-nav li { padding: 0.5rem; border-bottom: 1px solid var(--navy); }
-nav li b { display: block; }
-nav li[aria-current] { border-inline-start: 6px solid var(--teal); }
-#room { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; padding: 0.75rem 3.6rem 0 0.9rem; background: var(--cream); }
+nav button { display: block; width: 100%; padding: 0.5rem; border: 0; border-bottom: 1px solid var(--navy); border-radius: 0; color: var(--navy); font-weight: 400; line-height: 1.55; text-align: start; }
+nav button b { display: block; }
+nav button:hover { text-decoration: underline; }
+nav button[aria-current] { border-inline-start: 6px solid var(--teal); }
+nav .now { display: block; color: var(--teal); font-weight: 700; }
+#room { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; padding: 0.75rem 3.6rem 0 0.9rem; background: var(--cream); }
 #room.with-ai { grid-template-columns: minmax(0, 1fr) 21.5rem; padding-inline-end: 0; }
 main { min-width: 0; grid-column: 1; grid-row: 1; }
 #ai-on { position: fixed; z-index: 1; top: 35vh; right: 0; padding: 0.9rem 0.4rem; border: 2px solid var(--navy); border-right: 0; border-radius: 6px 0 0 6px; background: var(--yellow); color: var(--navy); writing-mode: vertical-rl; text-orientation: upright; }
@@ -120,20 +122,32 @@ button.wrong { min-height: 36px; padding: 0 0.3rem; border: 0; background: none;
 .choices { display: grid; gap: 0.6rem; margin: 1rem 0; }
 .choices button { text-align: start; }
 
-dialog { width: min(40rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 1.5rem); overflow: auto; padding: 1rem; border: 3px solid var(--navy); border-radius: 6px; background: var(--cream); color: var(--navy); }
+/* 나만의 TEST */
+#test-on { margin: 0.5rem 0 1rem; padding: 0.2rem 0.8rem; }
+#test h2 { margin-bottom: 0.75rem; font-size: 1.3em; }
+#test h3 { margin: 0.75rem 0 0.25rem; font-size: 1.1em; }
+#test ul { margin: 0; padding-inline-start: 1.2em; }
+#test li { margin-bottom: 0.5rem; }
+#test .what { font-size: 0.8em; }
+#test .choices button { min-height: 3.6em; padding: 0.6em 1em; font-size: 1.1em; }
+#test.big { width: min(64rem, calc(100vw - 1.5rem)); font-size: 1.6rem; }
+@media (max-width: 599px) { #test.big { font-size: 1.3rem; } }
+
+dialog { width: min(40rem, calc(100vw - 1.5rem)); max-width: none; max-height: calc(100vh - 1.5rem); overflow: auto; padding: 1rem; border: 3px solid var(--navy); border-radius: 6px; background: var(--cream); color: var(--navy); }
 dialog::backdrop { background: var(--navy); opacity: 0.6; }
 label { display: block; font-weight: 700; }
 textarea { display: block; width: 100%; margin: 0.25rem 0 0.9rem; padding: 0.6rem; border: 2px solid var(--navy); border-radius: 6px; background: var(--cream); color: var(--navy); font: inherit; resize: vertical; }
 
 @media (max-width: 1099px) {
-  #class { display: flex; flex-direction: column-reverse; }
+  #class { display: flex; flex-direction: column; }
   nav { border-inline-end: 0; border-top: 2px solid var(--navy); }
   #room.with-ai { grid-template-columns: minmax(0, 1fr) 19rem; }
 }
 /* 휴대폰: 옆자리 AI 창이 아래에서 올라온다. 강의는 그 위에 그대로 보인다 */
 @media (max-width: 599px), (max-width: 900px) and (min-height: 521px) {
   #room, #room.with-ai { grid-template-columns: minmax(0, 1fr); padding: 0.5rem 0.6rem 0; }
-  #room.with-ai { padding-bottom: 40vh; }
+  body:has(.with-ai) { padding-bottom: 40vh; } /* 맨 아래 목차까지 AI 창 위로 올릴 수 있게 */
+  #room.with-ai:fullscreen { padding-bottom: 40vh; }
   html:has(.with-ai) { scroll-padding-bottom: 42vh; } /* Tab으로 간 버튼이 아래 창에 가리지 않게 */
   .bar :focus-visible { outline-offset: 0; }
   #ai.folded { height: auto; }

@@ -1,7 +1,7 @@
 "use strict";
 // 온라인 강의실에 붙는 "옆자리 AI". 꺼져 있으면 평범한 강의만 나오고, 켜면 오른쪽 창에서 미리 분석해 둔 도움말을 준다.
 // 강의 소리는 영상(lecture.mp4)에서만, 브라우저 음성은 AI 설명에만 나온다. 둘은 동시에 나오지 않는다.
-// 순서: 강의 듣기 → 끝난 뒤. 강의와 도움말 내용은 lecture.js에 있다.
+// 순서: 강의 듣기 → 끝난 뒤. 1주차 내용은 lecture.js에, 2~4주차와 모든 TEST 문제는 lessons.js에 있다.
 // 인터넷으로 보내는 것은 없다. 고른 도움, 들은 위치, 막혔던 곳은 이 브라우저에만 저장한다.
 
 const $ = (id) => document.getElementById(id);
@@ -15,22 +15,61 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+/* ---------- 강의 네 개를 같은 모양으로 ---------- */
+
+const LANGS = ["ko", "en", "vi"];
+const three = (words) => LANGS.map((l) => words[l]);
+const questionOf = (q) => ({ q: three(q.question), options: q.choices.map(three), answer: q.answer, why: three(q.why), from: [q.replaySentence], again: q.replaySentence });
+function lessonOf({ title, video, screens, sentences, test }) {
+  return {
+    title: title.ko, video,
+    items: sentences.map((s) => ({ slide: s.screen, time: [s.start, s.end], line: three(s.text), easy: three(s.easy),
+      ...(s.autoDescribe ? { screen: three(s.autoDescribe) } : {}), ...(s.sound ? { record: three(s.sound.text), recordAt: s.sound.start } : {}) })),
+    // 영상에서 그림은 다음 문장보다 0.45초쯤 먼저 바뀐다
+    scenes: sentences.filter((s, i) => !i || s.screen !== sentences[i - 1].screen).map((s, i) => [i ? s.start - 0.45 : 0, s.screen]),
+    screens: Object.fromEntries(Object.entries(screens).map(([id, s]) => [id, { ...s, describe: three(s.describe) }])),
+    questions: test.map(questionOf), test: test.map(questionOf),
+  };
+}
+const WEEKS = {
+  1: { title: TITLE, video: VIDEO, items: LECTURE, scenes: SCENES, questions: QUESTIONS, test: window.LESSONS[1].test.map(questionOf),
+    screens: Object.fromEntries(Object.entries(SCREENS).map(([id, describe]) => [id, { describe }])) },
+};
+for (const n of [2, 3, 4]) WEEKS[n] = lessonOf(window.LESSONS[n]);
+let lesson = WEEKS[1]; // 지금 듣는 강의
+
 /* ---------- 저장 ---------- */
 
 const KEY = "next-seat-ai";
-const state = { on: false, screen: false, big: false, lang: 0, sound: false, keys: true, size: 1, speed: 1, at: 0, ended: false, stuck: [], wrong: [], wrongTr: [] };
+const state = { on: false, screen: false, big: false, lang: 0, sound: false, keys: true, size: 1, speed: 1, at: 0, ended: false, stuck: [], wrong: [], wrongTr: [], week: 1, quiet: false };
+// 들은 곳, 막혔던 곳, 틀렸어요는 주차마다 따로 둔다
+const OWN = ["at", "ended", "stuck", "wrong", "wrongTr"];
+const weeks = {};
+const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+function readWeek(saved, count) {
+  const mine = { at: 0, ended: false, stuck: [], wrong: [], wrongTr: [] };
+  if (!saved) return mine;
+  if (whole(saved.at, 0, count - 1)) mine.at = saved.at;
+  if (typeof saved.ended === "boolean") mine.ended = saved.ended;
+  for (const k of ["stuck", "wrong", "wrongTr"]) if (Array.isArray(saved[k])) mine[k] = [...new Set(saved[k].filter((n) => whole(n, 1, count)))];
+  return mine;
+}
 try {
   const saved = JSON.parse(localStorage.getItem(KEY)) || {};
-  for (const k of ["on", "screen", "big", "sound", "keys", "ended"]) if (typeof saved[k] === "boolean") state[k] = saved[k];
-  const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+  for (const k of ["on", "screen", "big", "sound", "keys", "quiet"]) if (typeof saved[k] === "boolean") state[k] = saved[k];
   if (whole(saved.lang, 0, 2)) state.lang = saved.lang;
   if (whole(saved.size, 1, 3)) state.size = saved.size;
   if (whole(saved.speed, 0, 2)) state.speed = saved.speed;
-  if (whole(saved.at, 0, LECTURE.length - 1)) state.at = saved.at;
-  for (const k of ["stuck", "wrong", "wrongTr"]) if (Array.isArray(saved[k])) state[k] = [...new Set(saved[k].filter((n) => whole(n, 1, LECTURE.length)))];
+  if (whole(saved.week, 1, 4)) state.week = saved.week;
+  for (const n in WEEKS) weeks[n] = readWeek(saved.weeks ? saved.weeks[n] : n === "1" && saved, WEEKS[n].items.length); // 예전에 저장한 것은 1주차다
 } catch { /* 저장된 것이 없거나 읽을 수 없으면 처음부터 */ }
+for (const n in WEEKS) weeks[n] ||= readWeek(null);
+lesson = WEEKS[state.week];
+Object.assign(state, weeks[state.week]);
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* 저장이 안 되어도 강의는 계속한다 */ }
+  weeks[state.week] = Object.fromEntries(OWN.map((k) => [k, state[k]]));
+  if (held) weeks[state.week].at = held.at; // TEST에서 다시 듣는 곳은 들은 곳으로 남기지 않는다
+  try { localStorage.setItem(KEY, JSON.stringify({ ...state, weeks })); } catch { /* 저장이 안 되어도 강의는 계속한다 */ }
 }
 // 옆자리 AI를 끄면 고른 도움은 기억하되 하나도 쓰지 않는다
 const use = (help) => state.on && state[help];
@@ -43,7 +82,6 @@ function remember(list, n) {
 
 /* ---------- 글 ---------- */
 
-const LANGS = ["ko", "en", "vi"];
 const fill = (words, n) => words.map((w) => w.replace("{n}", n));
 const t = (key, n) => fill(TEXT[key], n);
 // 한국어를 쓰고, 번역 자막을 켰으면 그 아래에 번역을 붙인다
@@ -95,10 +133,10 @@ function roll() {
   video.playbackRate = SPEEDS[state.speed][1];
   video.play().catch((e) => { if (rolling && e.name === "NotAllowedError") pause(); });
 }
-const timeOf = (n) => LECTURE[n - 1].time;
-const sentenceAt = (time) => Math.max(0, LECTURE.findLastIndex((l) => l.time[0] <= time + SLACK));
+const timeOf = (n) => lesson.items[n - 1].time;
+const sentenceAt = (time) => Math.max(0, lesson.items.findLastIndex((l) => l.time[0] <= time + SLACK));
 // 지금 영상에 보이는 그림. 그림은 다음 문장보다 조금 먼저 바뀐다
-const sceneNow = () => SCENES.findLast(([from]) => from <= video.currentTime + SLACK)[1];
+const sceneNow = () => lesson.scenes.findLast(([from]) => from <= video.currentTime + SLACK)[1];
 const heard = () => Boolean(line().recordAt) && video.currentTime + SLACK >= line().recordAt;
 
 // 영상이 나오는 동안 시간을 보고 자막을 맞추고, 설명할 곳에서 멈춘다
@@ -114,6 +152,7 @@ function tick() {
   }
   drawBar();
   const [, end] = line().time;
+  if (replaying === number() && now >= end) return endReplay();
   if (use("screen") && line().screen && told !== number() && now >= end) {
     if (now > end + 0.4) seek(end); // 늦게 알아챘으면 문장 끝으로 돌아가 멈춘다
     phase = "screen";
@@ -232,6 +271,7 @@ function drawHelps() {
   });
   $("keys").textContent = `단축키 ${state.keys ? "켬" : "끔"}`;
   $("keys").setAttribute("aria-pressed", String(state.keys));
+  drawTestButton();
 }
 // 도움 4개는 켤 때 펼쳐져 있고, 강의가 시작되면 한 줄로 접힌다
 let open = true;
@@ -333,12 +373,17 @@ function openHelp(kind, n) {
   past = past.filter((h) => !same(h));
   help = { kind, n, scene: sceneNow() };
 }
-const line = () => LECTURE[state.at];
+const line = () => lesson.items[state.at];
 const number = () => state.at + 1;
 
 function run() {
   hush();
   if (broken) return pause();
+  if (held && !replaying) { // 다시 듣기가 끝난 뒤에도 이어 들으면 그때부터 들은 곳이 된다
+    held = null;
+    state.ended = false;
+    save();
+  }
   playing = true;
   comeBack = false;
   if ($("note").textContent.startsWith("지난번")) $("note").textContent = "";
@@ -379,6 +424,8 @@ const toggle = () => {
 
 function goBack() {
   const on = going();
+  held = null;
+  replaying = 0;
   if (state.on) remember("stuck", number());
   hush();
   fold();
@@ -407,8 +454,8 @@ function readHelp(kind, n) {
   });
   draw();
 }
-const slideOf = ({ kind, n, scene }) => (kind === "look" ? scene : LECTURE[n - 1].slide);
-const wordsFor = (item) => (item.kind === "look" ? SCREENS[item.scene] : LECTURE[item.n - 1][item.kind]);
+const slideOf = ({ kind, n, scene }) => (kind === "look" ? scene : lesson.items[n - 1].slide);
+const wordsFor = (item) => (item.kind === "look" ? lesson.screens[item.scene].describe : lesson.items[item.n - 1][item.kind]);
 const helpWords = () => wordsFor(help);
 // 지금 화면이 뭐예요? 설명한 뒤 멈춘 문장의 처음부터 이어 간다. 막혔던 곳에는 넣지 않는다
 function look() {
@@ -441,21 +488,98 @@ function finish() {
 
 /* ---------- 강의 화면 그리기 ---------- */
 
+// 2~4주차의 큰 판서. 글자는 자리에 들어가는 한 가장 크게 쓴다
+const CREAM = "#F7F4EC", NAVY = "#15292E", TEAL = "#0B5563", YELLOW = "#FFD23F";
+const wide = (words) => [...words].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 1 : c === " " ? 0.3 : 0.65), 0); // 글자 너비 (글자 크기의 몇 배)
+const BOARDS = {
+  text({ lines }, w, h, add, text) {
+    const size = Math.min((w * 0.9) / Math.max(...lines.map(wide)), (h * 0.86) / (lines.length * 1.35), h * 0.24);
+    lines.forEach((words, i) => text(w / 2, h / 2 + size * (0.35 + 1.35 * (i - (lines.length - 1) / 2)), size, words));
+  },
+  sound({ lines }, w, h, add, text, playing) {
+    const size = Math.min((w * 0.9) / wide(lines[0]), h * 0.19);
+    text(w / 2, h * 0.28, size, lines[0]);
+    const at = { transform: `translate(${w / 2} ${h * 0.63}) scale(${h / 150})` };
+    const color = playing ? YELLOW : CREAM;
+    add("path", { ...at, d: "M-42 -14h20l26 -24v76l-26 -24h-20z", fill: color });
+    add("path", { ...at, d: "M18 -14q14 14 0 28M32 -28q28 28 0 56", fill: "none", stroke: color, "stroke-width": 6, "stroke-linecap": "round" });
+  },
+  formula({ heading, rows, result }, w, h, add, text) {
+    const all = [...rows, result];
+    const tall = (h * 0.94) / (all.length + 1);
+    const size = Math.min(tall * 0.68, (w * 0.86) / Math.max(...all.map(([a, b]) => wide(a) + wide(b) + 1)));
+    const across = Math.min(w * 0.88, size * 15);
+    const left = (w - across) / 2;
+    text(left, h * 0.03 + tall * 0.74, size, heading, { style: "text-anchor: start" });
+    all.forEach(([name, value], i) => {
+      const y = h * 0.03 + tall * (i + 1);
+      const last = i === rows.length;
+      if (last) add("rect", { x: left - w * 0.03, y: y + tall * 0.06, width: across + w * 0.06, height: tall * 0.88, fill: YELLOW });
+      const color = last ? `; fill: ${NAVY}` : "";
+      text(left, y + tall / 2 + size * 0.35, size, name, { style: `text-anchor: start${color}` });
+      text(left + across, y + tall / 2 + size * 0.35, size, value, { style: `text-anchor: end${color}` });
+    });
+  },
+  table({ heading, head, rows }, w, h, add, text) {
+    const all = [head, ...rows];
+    const tall = (h * 0.95) / (all.length + 1);
+    const columns = head.map((_, i) => Math.max(...all.map((row) => wide(row[i]))) + 0.7);
+    const sum = columns.reduce((a, b) => a + b);
+    const size = Math.min(tall * 0.66, (w * 0.95) / sum);
+    const across = Math.min(w * 0.95, sum * size * 1.3);
+    text(w / 2, tall * 0.74, Math.min(tall * 0.72, (w * 0.9) / wide(heading)), heading);
+    all.forEach((row, r) => {
+      let x = (w - across) / 2;
+      row.forEach((words, i) => {
+        const width = (across * columns[i]) / sum;
+        add("rect", { x, y: tall * (r + 1), width, height: tall, fill: r ? "none" : TEAL, stroke: CREAM, "stroke-width": 1.5 });
+        if (words) text(x + width / 2, tall * (r + 1.5) + size * 0.35, size, words);
+        x += width;
+      });
+    });
+  },
+  line({ heading, labels, values, unit }, w, h, add, text) {
+    const step = w / labels.length;
+    const size = Math.min((step * 0.92) / Math.max(...labels.map(wide)), h * 0.11);
+    const title = Math.min(h * 0.13, (w * 0.9) / wide(heading));
+    text(w / 2, title * 1.05, title, heading);
+    const number = Math.min(h * 0.115, size * 1.5);
+    const floor = h - size * 1.7;
+    const top = title * 1.5 + number * 1.3;
+    const low = floor - number * 1.5;
+    const [min, max] = [Math.min(...values), Math.max(...values)];
+    const points = values.map((v, i) => [step * (i + 0.5), low - ((v - min) / (max - min)) * (low - top)]);
+    add("path", { d: `M0 ${floor}H${w}`, stroke: CREAM, "stroke-width": 1.5 });
+    add("polyline", { points: points.map((p) => p.join(",")).join(" "), fill: "none", stroke: YELLOW, "stroke-width": 4, "stroke-linejoin": "round" });
+    points.forEach(([x, y], i) => {
+      add("circle", { cx: x, cy: y, r: 5, fill: YELLOW });
+      const dip = [values[i - 1], values[i + 1]].every((v) => v === undefined || v > values[i]); // 낮은 곳은 숫자를 아래에 쓴다
+      text(x, dip ? y + number * 1.15 : y - number * 0.45, number, `${values[i]}${unit}`);
+      text(x, h - size * 0.45, size, labels[i]);
+    });
+  },
+};
 // 원본 강의 화면 5종. big이면 좁은 틀에 다시 그려서 글자와 그림이 더 커진다.
 // aspect(가로÷세로)를 주면 그 모양의 자리를 빈틈없이 채운다. big에 숫자를 주면 그 너비의 틀에 그린다
 function slide(kind, big, playingRecord = false, aspect = 1.6) {
+  const drawing = lesson.screens[kind];
   let [w, h] = big ? [big > 1 ? big : 300, big > 1 ? 1 : 200] : [520, 292];
   if (aspect > w / h) w = h * aspect;
   else h = w / aspect;
+  if (drawing.type) [w, h] = [200 * aspect, 200];
   const make = (tag, props, text) => {
     const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [k, v] of Object.entries(props)) node.setAttribute(k, v);
     if (text) node.textContent = text;
     return node;
   };
-  const svg = make("svg", { viewBox: `0 0 ${w} ${h}`, class: "slide", role: "img", "aria-label": `강의 화면: ${{ title: "제목", graph: "그래프", table: "표", record: "손님 녹음", summary: "정리" }[kind]}` });
+  const svg = make("svg", { viewBox: `0 0 ${w} ${h}`, class: "slide", role: "img", "aria-label": `강의 화면: ${drawing.type ? drawing.heading || drawing.lines.join(", ") : { title: "제목", graph: "그래프", table: "표", record: "손님 녹음", summary: "정리" }[kind]}` });
   const add = (tag, props) => svg.append(make(tag, props));
   const text = (x, y, size, words) => svg.append(make("text", { x, y, "font-size": size }, words));
+  if (drawing.type) {
+    BOARDS[drawing.type](drawing, w, h, add, (x, y, size, words, props = {}) => svg.append(make("text", { x, y, "font-size": size, ...props }, words)), playingRecord);
+    return svg;
+  }
   const headline = big && big <= 1 ? 31 : 36;
   const c = w / 2;
   if (kind === "title") {
@@ -557,7 +681,7 @@ function drawChat(reading) {
 function drawBar() {
   const percent = video.duration ? (video.currentTime / video.duration) * 100 : 0;
   $("track").setAttribute("aria-valuenow", Math.round(percent));
-  $("track").setAttribute("aria-valuetext", `${number()} / ${LECTURE.length} 문장`);
+  $("track").setAttribute("aria-valuetext", `${number()} / ${lesson.items.length} 문장`);
   $("track").firstChild.style.width = `${percent}%`;
 }
 let drawnHelp = "";
@@ -565,7 +689,7 @@ let drawnCaption = "";
 function draw() {
   const now = line();
   drawBar();
-  $("progress").textContent = `${number()} / ${LECTURE.length} 문장`;
+  $("progress").textContent = `${number()} / ${lesson.items.length} 문장`;
   $("speed").textContent = `속도 ${SPEEDS[state.speed][0]}`;
   $("play").replaceChildren(el("span", { className: going() ? "icon stop" : "icon" }), going() ? "멈춤" : "재생");
   $("play").disabled = broken;
@@ -656,7 +780,7 @@ $("ask-box").addEventListener("close", () => { hush(); const then = afterBox; af
 function questionText(n, typed) {
   const list = (what, numbers) => (numbers.length ? ` AI ${what}이 틀린 것 같은 문장: ${numbers.map((w) => `${w}번째`).join(", ")}` : "");
   const wrong = list("설명", state.wrong) + list("번역", state.wrongTr);
-  return `교수님, 안녕하세요. '${TITLE}' 강의 ${n}번째 문장에서 질문이 있습니다. 강의 내용: ${LECTURE[n - 1].line[0]} 제가 궁금한 점: ${typed.trim() || "이 부분을 더 설명해 주세요."}${wrong}`;
+  return `교수님, 안녕하세요. '${lesson.title}' 강의 ${n}번째 문장에서 질문이 있습니다. 강의 내용: ${lesson.items[n - 1].line[0]} 제가 궁금한 점: ${typed.trim() || "이 부분을 더 설명해 주세요."}${wrong}`;
 }
 function openAsk(n, then) {
   const typed = el("textarea", { id: "typed", rows: 2 });
@@ -730,7 +854,7 @@ function drawEnd() {
   const n = state.stuck.length;
   const count = n === 1 ? t("stuckOne") : t("stuckCount", n);
   if (n) page(t("ended"), () => [para(count)], [["ai", `${t("ended")[0]}. ${count[0]}`]], [["review", startReview, true], ["justFinish", drawDone]]);
-  else page(t("noStuck"), () => [], [["ai", `${t("noStuck")[0]}.`]], [["tryQuiz", () => quizzes([...QUESTIONS], drawDone), true], ["finish", drawDone]]);
+  else page(t("noStuck"), () => [], [["ai", `${t("noStuck")[0]}.`]], [["tryQuiz", () => quizzes([...lesson.questions], drawDone), true], ["finish", drawDone]]);
 }
 function drawDone() {
   page(t("done"), () => [para(t("doneText"))], [["ai", t("doneText")[0]]], [["restart", restart, true]]);
@@ -752,7 +876,7 @@ function startReview() {
     if (!list.length) return drawDone();
     const n = list.shift();
     reviewLine(n, () => {
-      const q = QUESTIONS.filter((x) => x.from.includes(n) && !asked.has(x));
+      const q = lesson.questions.filter((x) => x.from.includes(n) && !asked.has(x));
       q.forEach((x) => asked.add(x));
       quizzes(q, next);
     });
@@ -761,9 +885,9 @@ function startReview() {
 }
 const spoken = (n) => [["video", n]];
 // 다시 보기에서도 같은 영상을 옮겨 와 보여준다. 크게 보기면 큰 판서로 덮는다
-const stage = (n) => el("div", { className: "stage" }, video, ...(use("big") ? [slide(LECTURE[n - 1].slide, 1, false, 16 / 9)] : []));
-const original = (n) => [stage(n), para(LECTURE[n - 1].line, "line"),
-  ...(use("sound") && LECTURE[n - 1].record ? [para(LANGS.map((_, i) => `[${TEXT.soundHelp[i]}] "${LECTURE[n - 1].record[i]}"`))] : []),
+const stage = (n) => el("div", { className: "stage" }, video, ...(use("big") ? [slide(lesson.items[n - 1].slide, 1, false, 16 / 9)] : []));
+const original = (n) => [stage(n), para(lesson.items[n - 1].line, "line"),
+  ...(use("sound") && lesson.items[n - 1].record ? [para(LANGS.map((_, i) => `[${TEXT.soundHelp[i]}] "${lesson.items[n - 1].record[i]}"`))] : []),
   ...(lang() ? [el("p", { textContent: "번역 검토 전" })] : [])];
 
 function reviewLine(n, next) {
@@ -771,9 +895,9 @@ function reviewLine(n, next) {
     ["check", () => reviewHelp(n, next), true], ["hearLine", () => reviewLine(n, next)], ["stop", drawDone]]);
 }
 function reviewHelp(n, next) {
-  const kinds = LECTURE[n - 1].screen ? ["easy", "screen"] : ["easy"];
-  page(t("reviewTitle", n), () => [para(LECTURE[n - 1].line, "line"), ...kinds.map((kind) => el("section", { className: "ai" }, ...aiBox({ kind, n }, [], el("p", { role: "status" }))))],
-    kinds.map((kind) => ["ai", (kind === "screen" ? "화면 설명. " : "") + LECTURE[n - 1][kind][0]]), [
+  const kinds = lesson.items[n - 1].screen ? ["easy", "screen"] : ["easy"];
+  page(t("reviewTitle", n), () => [para(lesson.items[n - 1].line, "line"), ...kinds.map((kind) => el("section", { className: "ai" }, ...aiBox({ kind, n }, [], el("p", { role: "status" }))))],
+    kinds.map((kind) => ["ai", (kind === "screen" ? "화면 설명. " : "") + lesson.items[n - 1][kind][0]]), [
       ["gotIt", () => { state.stuck = state.stuck.filter((x) => x !== n); save(); next(); }, true],
       ["stillHard", () => openAsk(n, next)], ["stop", drawDone]]);
 }
@@ -800,12 +924,197 @@ function answer(q, k, next) {
     ["next", next, right], ...(right ? [] : [["hearPart", () => hearPart(q, next), true]]), ["stop", drawDone]]);
 }
 function hearPart(q, next) {
-  const { screen } = LECTURE[q.again - 1];
+  const { screen } = lesson.items[q.again - 1];
   page(t("hearPart"), () => [...original(q.again), ...(screen ? [el("section", { className: "ai" }, ...aiBox({ kind: "screen", n: q.again }, [], el("p", { role: "status" })))] : [])],
     [...spoken(q.again), ...(screen ? [["ai", `화면 설명. ${screen[0]}`]] : [])], [["next", next, true], ["stop", drawDone]]);
 }
 
+/* ---------- 나만의 TEST ---------- */
+
+// 강의 아래 버튼으로만 열린다. 점수도 시간 제한도 없고, 아무 데도 보내거나 저장하지 않는다
+let test = null; // 푸는 중인 TEST { at, right: [문제마다 맞았는지], view, read }
+let replaying = 0; // TEST에서 다시 듣는 중인 문장
+let held = null; // 다시 듣기 전에 있던 곳. TEST로 돌아가면 되돌린다
+const testBox = $("test");
+
+function drawTestButton() {
+  const back = Boolean(test) && !replaying && !testBox.open;
+  $("test-on").replaceChildren(...both(t(back ? "testBack" : "testName")));
+  $("test-on").classList.toggle("main", back);
+}
+// 한 화면을 그리고 제목으로 간다. 화면 읽기 프로그램은 제목과 more를 읽고, 우리 음성은 소리를 끄면 나오지 않는다
+function testPage({ title, more = [], choices: list = [], buttons = [], spoken, aloud = true }) {
+  test.read = () => say([["ai", spoken]]);
+  const quiet = button(t(state.quiet ? "soundOn" : "soundOff"), () => {
+    state.quiet = !state.quiet;
+    save();
+    hush();
+    quiet.replaceChildren(...both(t(state.quiet ? "soundOn" : "soundOff")));
+  });
+  const heading = el("h2", { id: "test-title", tabIndex: -1, ...(more.length ? { "aria-describedby": "test-more" } : {}) }, ...title);
+  testBox.className = use("big") ? "big" : "";
+  testBox.replaceChildren(heading, el("div", { id: "test-more" }, ...more),
+    ...(list.length ? [el("div", { className: "choices" }, ...list)] : []),
+    ...(buttons.length ? [el("div", { className: "buttons" }, ...buttons)] : []),
+    ...(lang() ? [el("p", { textContent: "번역 검토 전" })] : []),
+    el("p", { id: "test-note", role: "status" }),
+    el("div", { className: "buttons" }, quiet, button(t("testStop"), () => testBox.close())));
+  if (!testBox.open) testBox.showModal();
+  heading.focus({ preventScroll: true });
+  testBox.scrollTop = 0;
+  if (aloud && !state.quiet) test.read();
+  else hush();
+}
+const picture = (words) => el("p", {}, ...both(words));
+function openTest() {
+  if (test) return backToTest();
+  pause();
+  test = { at: 0, right: [], view: "start" };
+  testPage({ title: both(t("testName")), more: [picture(t("testGuide"))], spoken: t("testGuide")[0], aloud: use("screen"),
+    buttons: [button(t("testStart"), askTest, { className: "main" })] });
+}
+function askTest() {
+  const q = lesson.test[test.at];
+  test.view = "ask";
+  testPage({
+    title: [el("span", { className: "what" }, ...both(t("testNumber", `${test.at + 1} / ${lesson.test.length}`))), ...both(q.q)],
+    choices: q.options.map((words, i) => button(words.map((w) => `${i + 1}. ${w}`), () => pickTest(i + 1))),
+    buttons: [button(t("testRead"), () => test.read())],
+    spoken: `${q.q[0]} ${q.options.map((words, i) => `${i + 1}번, ${words[0]}.`).join(" ")}`,
+    aloud: use("screen"),
+  });
+}
+function pickTest(n) {
+  const q = lesson.test[test.at];
+  const right = n === q.answer;
+  test.view = "answer";
+  test.right[test.at] = right;
+  const words = t(right ? "testRight" : "testWrong");
+  const next = button(t(test.at + 1 < lesson.test.length ? "testNext" : "testLast"), nextTest, { className: right ? "main" : "" });
+  testPage({
+    title: both(words),
+    more: [picture(t("testPicked").map((w, i) => `${w} ${n}. ${q.options[n - 1][i]}`)), picture(q.why)],
+    spoken: `${words[0]} ${q.why[0]}`,
+    buttons: right ? [next] : [button(t("testReplay"), () => replayFor(q.again), { className: "main" }), button(t("testAgain"), askTest), next],
+  });
+}
+function nextTest() {
+  test.at += 1;
+  if (test.at < lesson.test.length) askTest();
+  else endTest();
+}
+function endTest() {
+  test.view = "end";
+  const good = lesson.test.filter((_, i) => test.right[i]);
+  const more = lesson.test.filter((_, i) => !test.right[i]);
+  const part = (key, list, extra = () => []) => (list.length ? [el("h3", {}, ...both(t(key))), el("ul", {}, ...list.map((q) => el("li", {}, ...both(q.why), ...extra(q))))] : []);
+  testPage({
+    title: both(t("testEnd")),
+    more: [...part("testGood", good), ...part("testMore", more, (q) => [el("span", { className: "buttons" }, button(t("testHear"), () => replayFor(q.again), { "aria-label": `${t("testHear")[0]}: ${q.q[0]}` }))])],
+    spoken: [t("testEnd")[0], ...(good.length ? [`${t("testGood")[0]}.`, ...good.map((q) => q.why[0])] : []), ...(more.length ? [`${t("testMore")[0]}.`, ...more.map((q) => q.why[0])] : [])].join(" "),
+  });
+}
+// 강의의 n번째 문장만 틀고 멈춘다
+function replayFor(n) {
+  held = { at: state.at, time: video.currentTime, backTo, after: screenNow() === "after" };
+  replaying = n;
+  testBox.close();
+  hush();
+  if (held.after) show("lecture");
+  fold();
+  state.at = n - 1;
+  backTo = timeOf(n)[0];
+  run();
+  drawTestButton();
+  $("play").focus();
+}
+function endReplay() {
+  pause();
+  replaying = 0;
+  const { screen } = line();
+  if (use("screen") && screen) readHelp("screen", number());
+  drawTestButton();
+  $("test-on").focus();
+}
+function backToTest() {
+  pause();
+  replaying = 0;
+  if (held) {
+    help = null;
+    past = [];
+    state.at = held.at;
+    backTo = held.backTo;
+    seek(held.time);
+    const { after } = held;
+    held = null;
+    if (after) { refresh(); show("after"); }
+    draw();
+  }
+  if (test.view === "end") endTest();
+  else askTest();
+}
+testBox.addEventListener("close", () => {
+  if (replaying || testBox.open) return;
+  hush();
+  test = null;
+  drawTestButton();
+  $("test-on").focus();
+});
+function testKey(e) {
+  if (e.repeat && ["Space", "Enter", "NumpadEnter"].includes(e.code)) return e.preventDefault();
+  const digit = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
+  if (!digit || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !test || test.view !== "ask") return;
+  e.preventDefault();
+  pickTest(Number(digit[1]));
+}
+
+/* ---------- 주차 바꾸기 ---------- */
+
+const weekButtons = [...document.querySelectorAll("nav button")];
+function drawWeeks() {
+  $("title").textContent = lesson.title;
+  weekButtons.forEach((b, i) => {
+    const now = i + 1 === state.week;
+    b.replaceChildren(el("b", { textContent: `${i + 1}주차` }), WEEKS[i + 1].title, ...(now ? [el("span", { className: "now", textContent: "듣는 중" })] : []));
+    if (now) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+}
+function openWeek(n) {
+  if (n === state.week) return;
+  hush();
+  save();
+  playing = comeBack = begun = broken = false;
+  phase = "line";
+  backTo = help = held = test = null;
+  past = [];
+  told = replaying = 0;
+  seen = drawnCaption = "";
+  state.week = n;
+  lesson = WEEKS[n];
+  Object.assign(state, weeks[n]);
+  save();
+  video.src = lesson.video;
+  $("note").textContent = "";
+  drawWeeks();
+  openLesson();
+  if (!state.ended) $("start").focus();
+}
+// 들은 곳이 있으면 거기서부터, 다 들었으면 끝난 화면을 연다
+function openLesson() {
+  if (state.at && !state.ended) seek(line().time[0]);
+  if (screenNow() === "after" && !state.ended) show("lecture");
+  drawHelps();
+  draw();
+  if (state.ended) drawEnd();
+  else if (state.at) $("note").textContent = `지난번에 듣던 ${number()}번째 문장부터 이어서 들을 수 있어요.`;
+  fit();
+}
+
 /* ---------- 버튼과 키보드 ---------- */
+
+weekButtons.forEach((b, i) => { b.onclick = () => openWeek(i + 1); });
+$("test-on").onclick = openTest;
 
 $("ai-on").onclick = turnOn;
 $("ai-off").onclick = turnOff;
@@ -829,6 +1138,7 @@ const LECTURE_KEYS = { Space: toggle, ArrowLeft: goBack };
 const AI_KEYS = { KeyE: easy, KeyW: look, KeyB: () => pressHelp(1), KeyQ: ask, KeyS: skipAi, KeyH: listenHelp };
 const AI_SIGNS = { "+": () => resize(1), "=": () => resize(1), "-": () => resize(-1) };
 document.addEventListener("keydown", (e) => {
+  if (testBox.open) return testKey(e); // TEST에서는 다른 단축키를 쓰지 않는다
   if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyA") {
     e.preventDefault();
     if (e.repeat) return;
@@ -860,18 +1170,15 @@ document.addEventListener("keydown", (e) => {
 /* ---------- 시작 ---------- */
 
 onNoVoice = (why) => {
-  $("note").textContent = `${why} AI 설명은 글로 보여 드려요.`;
+  $(testBox.open ? "test-note" : "note").textContent = `${why} ${testBox.open ? "" : "AI 설명은 "}글로 보여 드려요.`;
 };
 window.addEventListener("pagehide", hush);
 window.addEventListener("resize", fit);
 if (synth) { synth.cancel(); synth.getVoices(); }
 $("slide").prepend(video);
-video.src = VIDEO;
+video.src = lesson.video;
 video.defaultPlaybackRate = SPEEDS[state.speed][1];
-if (state.at && !state.ended) seek(line().time[0]);
-drawHelps();
-draw();
 video.addEventListener("loadedmetadata", drawBar);
-if (state.ended) drawEnd();
-else if (state.at) $("note").textContent = `지난번에 듣던 ${number()}번째 문장부터 이어서 들을 수 있어요.`;
+drawWeeks();
+openLesson();
 started = true;
