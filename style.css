@@ -187,11 +187,14 @@ textarea { resize: vertical; }
 
 /* 듣고 답하기 */
 #listen { margin-top: 0.5rem; }
-#listen-now { min-height: 4.5em; margin: 0.5rem 0 1rem; padding: 1rem; border: 3px solid var(--accent); background: var(--box); font-size: 1.8rem; font-weight: 700; line-height: 1.5; }
+/* 문장 길이가 달라도 아래 버튼이 움직이지 않게 자리를 넉넉히 잡는다 */
+#listen-now { min-height: 6em; margin: 0.5rem 0 1rem; padding: 1rem; border: 3px solid var(--accent); background: var(--box); font-size: 1.8rem; font-weight: 700; line-height: 1.5; }
+#listen-note { min-height: 1.7em; }
+@media (max-width: 40em) { #listen-now { min-height: 11em; font-size: 1.5rem; } #listen-note { min-height: 3.4em; } }
 #listen-question:not(:empty) { margin-top: 1rem; }
 #listen-question p { margin-bottom: 0.4rem; }
 #listen-question .picked { font-weight: 700; }
-#listen-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); gap: 0.5rem 1rem; }
-#listen-keys div { display: flex; gap: 0.75rem; align-items: baseline; }
-#listen-keys dd { margin: 0; }
 kbd { display: inline-block; min-width: 2.2rem; padding: 0 0.5rem; border: 1px solid var(--line); border-radius: 4px; background: var(--box); font: inherit; font-weight: 700; text-align: center; }
+button kbd { min-width: 1.6rem; margin-left: 0.25rem; padding: 0 0.35rem; border-color: currentColor; background: transparent; color: inherit; font-size: 0.85em; }
+button kbd:empty { display: none; }
+button[aria-disabled="true"]:not(.parts button) { border-color: var(--line); border-style: dashed; background: var(--page); color: var(--sub); cursor: not-allowed; }

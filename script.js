@@ -96,7 +96,7 @@ const UI = {
       howTo: [
         "듣고 답하기를 시작해요. 수업을 듣고 문제에 답해요.",
         "답할 때는 숫자 1, 2, 3을 누르세요.",
-        "스페이스는 멈춤과 계속, R은 다시, S는 천천히, E는 쉽게, N은 다음, Esc는 끝내기예요."
+        "스페이스는 멈춤과 계속, R은 다시, S는 천천히, E는 쉽게, N은 다음, M은 말로 답하기, Esc는 끝내기예요. 아래 버튼으로도 할 수 있어요."
       ],
       goOnFrom: (where) => `지난번에 이어서 시작해요. ${where}`,
       number: (n) => `${n}번`,
@@ -115,9 +115,28 @@ const UI = {
       pressNext: "N을 누르면 다음 문장이 나와요.",
       mine: "내가 고른 답",
       end: "끝내기",
-      keysTitle: "키보드",
-      keys: [["1 2 3", "답하기"], ["Enter", "답 확인"], ["Space", "멈춤 / 계속"], ["R", "다시"],
-        ["S", "천천히"], ["E", "쉽게"], ["N", "다음"], ["Esc", "끝내기"]]
+      confirmButton: "답 확인",
+      pause: "멈춤",
+      goOn: "계속",
+      repeat: "다시",
+      slow: "천천히",
+      easy: "쉽게",
+      next: "다음",
+      micButton: "말로 답하기",
+      micOff: "말로 답하기 끄기",
+      micWarn: "브라우저에 따라 음성이 외부 서버로 전송될 수 있어요. 이 웹은 음성을 저장하지 않아요.",
+      micAsk: "마이크를 켜려면 Enter, 켜지 않으려면 Esc를 누르세요.",
+      micYes: "마이크 켜기",
+      micNo: "켜지 않기",
+      micOn: "마이크를 켰어요. 읽기가 끝나면 말해 주세요.",
+      micStopped: "마이크를 껐어요.",
+      micNone: "이 브라우저에서는 말로 답하기가 안 돼요. 키보드나 버튼으로 답해 주세요.",
+      micFail: "마이크나 음성 인식을 쓸 수 없어서 껐어요. 키보드나 버튼으로 답해 주세요.",
+      micQuiet: "말소리가 들리지 않아서 마이크를 껐어요. 키보드나 버튼으로 답해 주세요.",
+      micAgain: "잘 못 들었어요. 다시 말해 주세요.",
+      micHearing: "듣고 있어요. 말해 주세요.",
+      micWords: "할 수 있는 말: 일 번, 이 번, 삼 번, 네, 다시, 천천히, 쉽게, 다음",
+      sayYes: "\"네\"라고 말해도 돼요."
     }
   },
   // 쉬운 한국어: 한국어 메뉴에서 어려운 말만 바꾼다 (아래 Object.assign)
@@ -233,7 +252,7 @@ const UI = {
       howTo: [
         "Listen and answer is starting. Listen to the lesson and answer the questions.",
         "To answer, press the number 1, 2, or 3.",
-        "Space is pause and continue, R is repeat, S is slower, E is easier, N is next, and Escape is end."
+        "Space is pause and continue, R is repeat, S is slower, E is easier, N is next, M is answer by voice, and Escape is end. You can also use the buttons below."
       ],
       goOnFrom: (where) => `Continuing from last time. ${where}`,
       number: (n) => `Number ${n}`,
@@ -252,9 +271,28 @@ const UI = {
       pressNext: "Press N for the next sentence.",
       mine: "your choice",
       end: "End",
-      keysTitle: "Keyboard",
-      keys: [["1 2 3", "Answer"], ["Enter", "Confirm answer"], ["Space", "Pause / continue"], ["R", "Repeat"],
-        ["S", "Slower"], ["E", "Easier (Korean only)"], ["N", "Next"], ["Esc", "End"]]
+      confirmButton: "Confirm answer",
+      pause: "Pause",
+      goOn: "Continue",
+      repeat: "Repeat",
+      slow: "Slower",
+      easy: "Easier (Korean only)",
+      next: "Next",
+      micButton: "Answer by voice",
+      micOff: "Turn off voice answers",
+      micWarn: "Depending on your browser, your voice may be sent to an outside server. This website does not save your voice.",
+      micAsk: "Press Enter to turn on the microphone, or Escape to keep it off.",
+      micYes: "Turn on microphone",
+      micNo: "Keep it off",
+      micOn: "The microphone is on. Speak after the reading ends.",
+      micStopped: "The microphone is off.",
+      micNone: "This browser cannot use voice answers. Please use the keyboard or the buttons.",
+      micFail: "The microphone or speech recognition is not available, so it was turned off. Please use the keyboard or the buttons.",
+      micQuiet: "No speech was heard, so the microphone was turned off. Please use the keyboard or the buttons.",
+      micAgain: "I did not catch that. Please say it again.",
+      micHearing: "Listening. Please speak.",
+      micWords: "You can say: number one, number two, number three, yes, repeat, slower, easier, next",
+      sayYes: "You can also say \"yes\"."
     }
   },
   vi: {
@@ -351,7 +389,7 @@ const UI = {
       howTo: [
         "Bắt đầu nghe và trả lời. Hãy nghe bài học rồi trả lời câu hỏi.",
         "Để trả lời, hãy nhấn số 1, 2 hoặc 3.",
-        "Phím cách là tạm dừng và tiếp tục, R là đọc lại, S là đọc chậm, E là dễ hơn, N là tiếp theo, Esc là kết thúc."
+        "Phím cách là tạm dừng và tiếp tục, R là đọc lại, S là đọc chậm, E là dễ hơn, N là tiếp theo, M là trả lời bằng giọng nói, Esc là kết thúc. Bạn cũng có thể dùng các nút bên dưới."
       ],
       goOnFrom: (where) => `Tiếp tục từ lần trước. ${where}`,
       number: (n) => `Số ${n}`,
@@ -370,9 +408,28 @@ const UI = {
       pressNext: "Nhấn N để xem câu tiếp theo.",
       mine: "bạn đã chọn",
       end: "Kết thúc",
-      keysTitle: "Bàn phím",
-      keys: [["1 2 3", "Trả lời"], ["Enter", "Xác nhận đáp án"], ["Space", "Tạm dừng / tiếp tục"], ["R", "Đọc lại"],
-        ["S", "Đọc chậm"], ["E", "Dễ hơn (chỉ tiếng Hàn)"], ["N", "Tiếp theo"], ["Esc", "Kết thúc"]]
+      confirmButton: "Xác nhận đáp án",
+      pause: "Tạm dừng",
+      goOn: "Tiếp tục",
+      repeat: "Đọc lại",
+      slow: "Đọc chậm",
+      easy: "Dễ hơn (chỉ tiếng Hàn)",
+      next: "Tiếp theo",
+      micButton: "Trả lời bằng giọng nói",
+      micOff: "Tắt trả lời bằng giọng nói",
+      micWarn: "Tùy trình duyệt, giọng nói của bạn có thể được gửi đến máy chủ bên ngoài. Trang web này không lưu giọng nói.",
+      micAsk: "Nhấn Enter để bật micrô, nhấn Esc để không bật.",
+      micYes: "Bật micrô",
+      micNo: "Không bật",
+      micOn: "Đã bật micrô. Hãy nói sau khi đọc xong.",
+      micStopped: "Đã tắt micrô.",
+      micNone: "Trình duyệt này không trả lời bằng giọng nói được. Hãy dùng bàn phím hoặc các nút.",
+      micFail: "Không dùng được micrô hoặc nhận dạng giọng nói nên đã tắt. Hãy dùng bàn phím hoặc các nút.",
+      micQuiet: "Không nghe thấy giọng nói nên đã tắt micrô. Hãy dùng bàn phím hoặc các nút.",
+      micAgain: "Tôi chưa nghe rõ. Hãy nói lại.",
+      micHearing: "Đang nghe. Hãy nói.",
+      micWords: "Bạn có thể nói: số một, số hai, số ba, đúng, đọc lại, đọc chậm, dễ hơn, tiếp theo",
+      sayYes: "Bạn cũng có thể nói \"đúng\"."
     }
   }
 };
@@ -1119,6 +1176,10 @@ function startListening() {
     question: null,   // 지금 풀고 있는 문제 번호
     picked: null,     // 골랐지만 아직 확인하지 않은 보기
     note: "",
+    mic: false,       // 말로 답하기를 켰는지. 저장하지 않으므로 늘 꺼진 채 시작한다
+    micAsk: null,     // 마이크를 켤지 묻는 중이면, 돌아갈 자리
+    hearing: false,   // 지금 마이크로 듣는 중인지
+    quiet: 0,         // 말소리 없이 지나간 횟수
     timer: 0,
     run: 0            // 읽기를 새로 시작할 때마다 늘어난다. 지난 읽기가 끝난 신호를 거른다
   };
@@ -1128,9 +1189,8 @@ function startListening() {
     el("p", { id: "listen-now" }),
     el("p", { id: "listen-note", className: "reading" }),
     el("div", { id: "listen-question" }),
-    el("div", { className: "buttons" }, button(ui().listen.end, stopListening)),
-    el("h2", { id: "listen-keys-title" }),
-    el("dl", { id: "listen-keys" })
+    el("p", { id: "listen-mic", className: "progress" }),
+    ...listenButtons()
   );
   document.getElementById("tools").hidden = true;
   document.addEventListener("keydown", listenKey);
@@ -1138,7 +1198,7 @@ function startListening() {
   const go = () => (unitIndex === -1 ? listenQuestion(quizIndex) : listenUnit(unitIndex));
   const fromStart = unitIndex === 0;
   listenPlay([
-    ...[0, 1, 2].map((i) => ({ whole: true, text: (l) => UI[l].listen.howTo[i] })),
+    ...[0, 1, 2].map((i) => ({ whole: i < 2, text: (l) => UI[l].listen.howTo[i] })),
     { text: (l) => lesson.title[l] },
     ...(fromStart ? [{ whole: true, text: (l) => `${UI[l].goal}: ${lesson.goal[l]}` }]
       : [{ whole: true, text: (l) => UI[l].listen.goOnFrom(unitIndex === -1
@@ -1149,6 +1209,7 @@ function startListening() {
 
 function stopListening() {
   clearTimeout(listening.timer);
+  stopHearing();
   listening = null;
   document.removeEventListener("keydown", listenKey);
   if (!started) showStart();
@@ -1202,7 +1263,10 @@ function listenPick(number) {
     return;
   }
   listening.picked = number - 1;
-  listenPlay([{ whole: true, text: (l) => UI[l].listen.confirm(number) }], null);
+  listenPlay([{ whole: true, text: (l) => UI[l].listen.confirm(number)
+    + (listening.mic ? ` ${UI[l].listen.sayYes}` : "") }], null);
+  // 버튼에 초점이 있으면 Enter가 그 버튼을 누르므로, 초점을 [답 확인]으로 옮긴다
+  if (document.activeElement.closest("button")) document.getElementById("listen-Enter").focus();
 }
 
 function listenGrade() {
@@ -1258,6 +1322,7 @@ function listenSpeak(before = "") {
   me.paused = false;
   me.finished = false;
   me.note = before;
+  stopHearing();
   stopReading();
 
   const voice = findVoice(me.lang);
@@ -1271,6 +1336,7 @@ function listenSpeak(before = "") {
     me.finished = isLast && !me.onEnd;
     me.note = [before, UI[me.lang].noVoice, UI[me.lang].listen.pressNext].filter(Boolean).join(" ");
     drawListening();
+    hearSoon();
     return;
   }
 
@@ -1309,6 +1375,7 @@ function listenNext() {
     stopReading();
     me.finished = true;
     drawListening();
+    hearSoon();
     return;
   }
   listenSpeak();
@@ -1335,10 +1402,10 @@ function listenKey(e) {
   // 버튼에 초점이 있으면 Enter와 Space는 그 버튼을 누른다
   if ((key === "Enter" || key === " ") && e.target.closest && e.target.closest("button")) return;
   const act = {
-    " ": listenPause, R: listenRepeat, S: listenSlow, E: listenEasy, N: listenSkip,
-    Escape: stopListening, Enter: listenEnter
+    " ": listenPause, R: listenRepeat, S: listenSlow, E: listenEasy, N: listenSkip, M: listenMic,
+    Escape: listenEscape, Enter: listenEnter
   }[key];
-  const isAnswer = /^[1-9]$/.test(key) && listening.question !== null;
+  const isAnswer = /^[1-9]$/.test(key) && canAnswer();
   if (!act && !isAnswer) return;
   e.preventDefault();
   if (e.repeat) return;
@@ -1358,6 +1425,7 @@ function listenPause() {
     me.paused = true;
     me.note = UI[me.lang].listen.paused;
     drawListening();
+    hearSoon();
   }
 }
 
@@ -1388,16 +1456,246 @@ function listenEasy() {
 
 function listenSkip() {
   const me = listening;
-  if (me.finished && me.question !== null && me.picked === null) listenAgain((l) => UI[l].listen.pickFirst);
+  if (me.micAsk && me.finished) listenAgain();
+  else if (me.finished && me.question !== null && me.picked === null) listenAgain((l) => UI[l].listen.pickFirst);
   else if (me.finished) listenAgain();
   else listenNext();
 }
 
 function listenEnter() {
-  if (listening.picked !== null) listenGrade();
+  if (listening.micAsk) micTurnOn();
+  else if (listening.picked !== null) listenGrade();
 }
 
+function listenEscape() {
+  if (listening.micAsk) micCancel();
+  else stopListening();
+}
+
+const canAnswer = () => listening.question !== null && !listening.micAsk;
+
+// ---------- 말로 답하기 (선택) ----------
+// 브라우저의 음성 인식을 쓴다. 소리도, 알아들은 글도 저장하지 않는다.
+
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+
+function stopHearing() {
+  clearTimeout(listening && listening.hearTimer);
+  if (listening) listening.hearing = false;
+  const old = recognition;
+  recognition = null; // 먼저 비워서 늦게 오는 결과를 무시한다
+  if (old) old.abort();
+}
+
+// [말로 답하기]: 켜져 있으면 끄고, 꺼져 있으면 안내를 읽은 뒤 켤지 묻는다
+function listenMic() {
+  const me = listening;
+  if (me.micAsk) return;
+  if (me.mic) {
+    micOff((l) => UI[l].listen.micStopped);
+    return;
+  }
+  if (!Recognition) {
+    listenAgain((l) => UI[l].listen.micNone);
+    return;
+  }
+  const { blocks, block, sentence, onEnd } = me;
+  me.micAsk = { blocks, block, sentence, onEnd };
+  listenPlay([
+    { whole: true, text: (l) => UI[l].listen.micWarn },
+    { whole: true, text: (l) => UI[l].listen.micAsk }
+  ], null);
+  if (document.activeElement.closest("button")) document.getElementById("listen-mic-yes").focus();
+}
+
+// 안내를 다 읽기 전에는 켜지 않는다. 음성이 없으면 글로 보여 준 것으로 충분하다
+const micCanTurnOn = () => listening.block > 0 || !findVoice(listening.lang);
+
+function micTurnOn() {
+  if (!micCanTurnOn()) return;
+  listening.mic = true;
+  listening.quiet = 0;
+  micBack((l) => UI[l].listen.micOn);
+}
+
+function micCancel() {
+  micBack((l) => UI[l].listen.micStopped);
+}
+
+// 물어보기 전에 읽던 자리로 돌아간다
+function micBack(message) {
+  const me = listening;
+  const onButton = document.activeElement.closest("button");
+  Object.assign(me, me.micAsk, { micAsk: null });
+  if (me.sentence >= listenSentences().length) me.sentence = 0; // 그사이 쉬운 글로 바꿨을 때
+  listenAgain(message);
+  if (onButton) document.getElementById("listen-M").focus();
+}
+
+function micOff(message) {
+  listening.mic = false;
+  listenAgain(message);
+}
+
+// 읽기가 끝나고 기다릴 때만 듣는다. 스피커 소리가 섞이지 않게 잠깐 쉰다
+function hearSoon() {
+  const me = listening;
+  if (!me.mic || me.micAsk) return;
+  clearTimeout(me.hearTimer);
+  me.hearTimer = setTimeout(() => { if (listening === me) hear(); }, 400);
+}
+
+function hear() {
+  const me = listening;
+  stopHearing();
+  const rec = new Recognition();
+  recognition = rec;
+  let heard = null; // 알아들은 말의 후보들
+  let problem = "";
+  rec.lang = LANGS[me.lang].voice;
+  rec.maxAlternatives = 5;
+  const isOld = () => recognition !== rec;
+  rec.onstart = () => {
+    if (isOld()) return;
+    me.hearing = true;
+    drawListening();
+  };
+  rec.onresult = (e) => { heard = Array.from(e.results[0], (a) => a.transcript); };
+  rec.onerror = (e) => { problem = e.error; };
+  rec.onend = () => {
+    if (isOld()) return;
+    recognition = null;
+    me.hearing = false;
+    if (heard) {
+      me.quiet = 0;
+      doSpoken(heard);
+    } else if (problem && problem !== "no-speech" && problem !== "aborted") {
+      micOff((l) => UI[l].listen.micFail);
+    } else {
+      // 조용하면 처음에만 다시 묻고, 계속 조용하면 마이크를 끈다
+      me.quiet += 1;
+      if (me.quiet === 1) listenAgain((l) => UI[l].listen.micAgain);
+      else if (me.quiet < 5) {
+        drawListening();
+        hearSoon();
+      } else micOff((l) => UI[l].listen.micQuiet);
+    }
+  };
+  try {
+    rec.start();
+  } catch (e) {
+    recognition = null;
+    micOff((l) => UI[l].listen.micFail);
+  }
+}
+
+// 알아듣는 말. 띄어쓰기와 문장 부호를 뺀 글자로 견준다
+// "일 번"은 "일본"으로 들리는 일이 잦다. 채점 전에 다시 확인하므로 받아 준다
+const SPOKEN = {
+  ko: {
+    1: ["일번", "1번", "일", "1", "일본"], 2: ["이번", "2번", "이", "2"], 3: ["삼번", "3번", "삼", "3"],
+    Enter: ["네", "예", "맞아요", "확인"], R: ["다시"], S: ["천천히"], E: ["쉽게"], N: ["다음"]
+  },
+  en: {
+    1: ["numberone", "number1", "one", "1"], 2: ["numbertwo", "number2", "two", "2", "to", "too"],
+    3: ["numberthree", "number3", "three", "3"],
+    Enter: ["yes", "confirm"], R: ["repeat", "again"], S: ["slower", "slow"], E: ["easier", "easy"], N: ["next"]
+  },
+  vi: {
+    1: ["sốmột", "số1", "một", "1"], 2: ["sốhai", "số2", "hai", "2"], 3: ["sốba", "số3", "ba", "3"],
+    Enter: ["đúng", "vâng", "xácnhận"], R: ["đọclại", "lại"], S: ["đọcchậm", "chậm"], E: ["dễhơn", "dễ"],
+    N: ["tiếptheo", "tiếp"]
+  }
+};
+
+// 들은 말 후보 가운데 아는 말을 찾는다. 없으면 undefined
+function findSpoken(heard, l) {
+  const words = SPOKEN[l === "easy" ? "ko" : l];
+  for (const text of heard) {
+    const plain = text.normalize("NFC").toLowerCase().replace(/[\s.,!?~"']/g, "");
+    const short = plain.replace(/(이에요|예요|입니다|이요|요)$/, "");
+    const found = Object.keys(words).find((key) => words[key].includes(plain) || words[key].includes(short));
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function doSpoken(heard) {
+  const key = findSpoken(heard, listening.lang);
+  if (/^[123]$/.test(key) && canAnswer()) listenPick(Number(key));
+  else if (key === "Enter" && listening.picked !== null) listenGrade();
+  else if (key === "R") listenRepeat();
+  else if (key === "S") listenSlow();
+  else if (key === "E") listenEasy();
+  else if (key === "N") listenSkip();
+  else listenAgain((l) => UI[l].listen.micAgain);
+}
+
+// 다른 창으로 가면 마이크를 끈다
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && listening && listening.mic) {
+    listening.mic = false;
+    stopHearing();
+    listening.note = UI[listening.lang].listen.micStopped;
+    drawListening();
+  }
+});
+
 // ---------- 화면 ----------
+
+// 모든 기능을 버튼으로도 쓸 수 있다. 문장이 바뀌어도 초점이 남도록 한 번만 만들고 글자만 바꾼다.
+// 지금 쓸 수 없는 버튼은 초점을 잃지 않게 disabled 대신 aria-disabled로 알린다
+function listenButtons() {
+  const make = (key, onclick, main) => {
+    const b = button("", () => { if (b.getAttribute("aria-disabled") !== "true") onclick(); }, main);
+    b.id = `listen-${key}`;
+    return b;
+  };
+  const most = Math.max(...lesson.quiz.map((q) => q.options.ko.length));
+  return [
+    el("div", { className: "buttons", id: "listen-ask" },
+      make("mic-yes", micTurnOn, true), make("mic-no", micCancel)),
+    el("div", { className: "buttons", id: "listen-answers" },
+      ...Array.from({ length: most }, (_, i) => make(i + 1, () => listenPick(i + 1))),
+      make("Enter", listenEnter, true)),
+    el("div", { className: "buttons" },
+      make("Space", listenPause), make("R", listenRepeat), make("S", listenSlow),
+      make("E", listenEasy), make("N", listenSkip)),
+    el("div", { className: "buttons" }, make("M", listenMic), make("Esc", stopListening))
+  ];
+}
+
+function drawListenButtons() {
+  const me = listening;
+  const t = UI[me.lang].listen;
+  const set = (key, label, { can = true, pressed, hint = key } = {}) => {
+    const b = document.getElementById(`listen-${key}`);
+    const text = `${label}|${hint}`;
+    if (b.dataset.text !== text) { // 같은 글자면 다시 그리지 않는다
+      b.dataset.text = text;
+      b.replaceChildren(label, " ", el("kbd", {}, String(hint)));
+    }
+    b.setAttribute("aria-disabled", String(!can));
+    if (pressed !== undefined) b.setAttribute("aria-pressed", String(pressed));
+  };
+  const asking = Boolean(me.micAsk);
+  const count = me.question === null ? 0 : lesson.quiz[me.question].options.ko.length;
+  document.getElementById("listen-ask").hidden = !asking;
+  document.getElementById("listen-answers").hidden = asking;
+  set("mic-yes", t.micYes, { can: asking && micCanTurnOn(), hint: "Enter" });
+  set("mic-no", t.micNo, { hint: "Esc" });
+  document.querySelectorAll("#listen-answers button:not(#listen-Enter)").forEach((b, i) =>
+    set(i + 1, t.number(i + 1), { can: i < count }));
+  set("Enter", t.confirmButton, { can: me.picked !== null });
+  set("Space", me.paused ? t.goOn : t.pause, { can: me.paused || !me.finished });
+  set("R", t.repeat);
+  set("S", t.slow, { pressed: me.slow });
+  set("E", t.easy, { pressed: me.lang === "easy" });
+  set("N", t.next);
+  set("M", me.mic ? t.micOff : t.micButton, { can: !asking });
+  set("Esc", t.end, { hint: asking ? "" : "Esc" });
+}
 
 function drawListening() {
   const me = listening;
@@ -1406,9 +1704,11 @@ function drawListening() {
   id("listen-place").textContent = me.place(l);
   id("listen-now").textContent = listenSentences()[me.sentence];
   id("listen-note").textContent = me.note;
-  id("listen-keys-title").textContent = UI[l].listen.keysTitle;
-  id("listen-keys").replaceChildren(...UI[l].listen.keys.map(([key, what]) =>
-    el("div", {}, el("dt", {}, el("kbd", {}, key)), el("dd", {}, what))));
+  // 이 웹의 음성이 읽을 때는 화면 낭독 프로그램과 겹치지 않게 하고, 음성이 없을 때만 알린다
+  id("listen-now").setAttribute("aria-live", findVoice(l) ? "off" : "polite");
+  id("listen-mic").textContent = !me.mic ? ""
+    : me.hearing ? `${UI[l].listen.micHearing} ${UI[l].listen.micWords}` : UI[l].listen.micWords;
+  drawListenButtons();
 
   // 문제를 푸는 동안은 질문과 보기도 함께 보여 준다
   const box = id("listen-question");
