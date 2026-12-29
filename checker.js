@@ -351,9 +351,21 @@ function drawStudent() {
   const errors = el("div", { className: "error", role: "alert" });
 
   const fields = []; // 고칠 수 있는 칸 [{ name, node }]
+  // 칸 높이를 글 길이에 맞춘다. 화면에 놓일 때, 글을 고칠 때, 창 크기가 바뀔 때마다 다시 잰다
+  const fit = (node) => {
+    node.style.height = "auto";
+    node.style.height = `${node.scrollHeight + node.offsetHeight - node.clientHeight}px`;
+  };
+  let width = 0;
+  const watch = new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width === width) return;
+    width = entry.contentRect.width;
+    for (const { node } of fields) fit(node);
+  });
   const field = (label, name, target, key) => {
     const node = el("textarea", { rows: 1, value: target[key] });
-    node.oninput = () => { target[key] = node.value; };
+    node.oninput = () => { target[key] = node.value; fit(node); };
+    if (!fields.length) watch.observe(node);
     fields.push({ name, node });
     return el("label", { className: "edit" }, el("span", { textContent: label }), node);
   };
