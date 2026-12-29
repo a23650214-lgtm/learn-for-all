@@ -261,15 +261,17 @@ function studentApp(DATA) {
   if (pos) $("saved").textContent = "지난번에 하던 곳부터 이어서 해요.";
 }
 
+// 쉬운 말은 받은 제안에만 있다. 직접 고친 문장에는 맞지 않을 수 있어 넣지 않는다.
+// 정리하는 말은 AI 답 형식(15장)에 쉬운 말이 없어서, 예시 강의에만 있다.
+const easyFor = (u) => work.answer.suggestions.find((s) => (s.easy || s.reason !== "긴 설명")
+  && s.fix === u.text && (s.after === undefined ? s.n === u.n : s.after === u.after));
+
 // 교수님이 확인한 내용만 모은다
 function studentData() {
-  // 쉬운 말은 받은 제안에만 있다. 직접 고친 문장에는 맞지 않을 수 있어 넣지 않는다.
-  const easyOf = (u) => work.isExample && EXAMPLE.suggestions.find((s) =>
-    s.fix === u.text && (s.after === undefined ? s.n === u.n : s.after === u.after));
-  const terms = work.isExample ? EXAMPLE.terms : [];
+  const { terms, questions } = work.answer;
   const parts = [{ units: [] }];
   work.units.forEach((u, i) => {
-    const s = easyOf(u);
+    const s = easyFor(u);
     parts[parts.length - 1].units.push({ n: u.n, after: u.after, text: splitSentences(u.text), easy: s ? splitSentences(s.easy) : null });
     // 정리하는 문장에서 한 부분이 끝난다
     if (RESET.test(u.text) && i < work.units.length - 1) parts.push({ units: [] });
@@ -281,7 +283,7 @@ function studentData() {
   const data = {
     title: work.title.trim() || "학생용 수업",
     parts,
-    questions: work.isExample ? EXAMPLE.questions : [],
+    questions,
     hasEasy: parts.some((p) => p.units.some((u) => u.easy)),
   };
   // 내용이 다르면 다른 수업으로 보고 이어서 하기를 따로 저장한다

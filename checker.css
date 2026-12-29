@@ -77,6 +77,11 @@ mark { padding: 0.1em 0.25em; background: var(--yellow); color: var(--ink); -web
 .check { margin: 0 0 1rem; padding: 0; list-style: none; }
 .check li { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--line); background: var(--box); }
 .check p { margin: 0; }
+.edit { display: block; margin: 0.4rem 0; font-weight: 700; }
+.edit textarea { field-sizing: content; font-weight: 400; }
+.check fieldset { margin: 0.4rem 0; }
+[aria-invalid="true"] { border: 2px solid var(--error); }
+.error ul { margin: 0.75rem 0; padding-inline-start: 1.25rem; }
 .small { font-size: 0.9rem; }
 
 #dark { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 1.5rem; border: 0; background: #000; color: #fff; overflow: auto; }

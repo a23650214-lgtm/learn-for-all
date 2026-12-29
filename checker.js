@@ -1,6 +1,6 @@
 "use strict";
 // 강의 사각지대 검사기: 화면 1 강의 넣기, 2 막히는 곳 찾기, 3 AI 제안 확인하기, 4 화면 끄고 들어보기
-// 학생용 파일은 checker-student.js가 만든다.
+// AI 요청문과 답 검사는 checker-ai.js, 학생용 파일은 checker-student.js가 맡는다.
 // 강의 글은 언제나 글자로만 넣는다(textContent). HTML로 읽지 않는다.
 
 const $ = (id) => document.getElementById(id);
@@ -26,12 +26,17 @@ let step = 1;
 function startWork() {
   const units = splitSentences(input.text).map((text, i) => ({ id: `s${i + 1}`, n: i + 1, before: text, text }));
   const isExample = input.text.trim() === EXAMPLE.text && input.notes.trim() === EXAMPLE.notes;
-  work = { units, items: [], minutes: input.minutes, title: input.title, isExample };
+  work = { units, items: [], minutes: input.minutes, title: input.title, notes: input.notes, isExample, paste: "" };
+  // answer: 고친 말 제안, 말 풀이, 3문제. mode: null이면 아직 AI 답을 넣지 않음, none이면 AI 없이 직접 고치기
+  work.mode = isExample ? "example" : null;
+  work.answer = isExample
+    ? structuredClone({ suggestions: EXAMPLE.suggestions, terms: EXAMPLE.terms, questions: EXAMPLE.questions })
+    : { suggestions: [], terms: [], questions: [] };
   recheck();
 }
 
 // 고친 말까지 규칙으로 다시 검사해서 남은 곳을 맞춘다
-function recheck() {
+function recheck(acted) {
   const found = inspect(work.units, work.minutes);
   const words = found.filter((f) => f.reason !== "긴 설명");
   for (const item of work.items) {
@@ -39,11 +44,19 @@ function recheck() {
     item.found = words.find((f) => f.id === item.id && f.reason === item.reason);
     item.status = item.found ? "open" : "fixed";
   }
-  // "긴 설명"은 앞 문장을 고치면 걸리는 자리가 밀리므로, 문장 번호가 아니라 순서로 짝을 맞춘다
-  const ignored = work.items.filter((i) => i.reason === "긴 설명" && i.status === "ignored").length;
-  const longs = found.filter((f) => f.reason === "긴 설명").slice(ignored);
-  for (const item of work.items) {
-    if (item.reason !== "긴 설명" || item.status !== "open") continue;
+  // "긴 설명"은 앞 문장을 고치면 걸리는 자리가 밀리므로, 문장 번호가 똑같지 않아도 순서대로 짝을 맞춘다
+  const place = (id) => work.units.findIndex((u) => u.id === id);
+  const longItems = work.items.filter((i) => i.reason === "긴 설명").sort((a, b) => place(a.id) - place(b.id));
+  const longs = found.filter((f) => f.reason === "긴 설명");
+  for (const item of longItems.filter((i) => i.status === "ignored")) {
+    const far = (f) => Math.abs(place(f.id) - place(item.id));
+    const near = [...longs].sort((a, b) => far(a) - far(b))[0];
+    if (near) longs.splice(longs.indexOf(near), 1);
+  }
+  // 방금 정리하는 말을 넣었고 그 문장까지 걸린 곳이 없으면 고친 것이다. 더 뒤에 걸린 곳은 다른 곳이다
+  if (acted && acted.reason === "긴 설명" && !longs.some((f) => place(f.id) <= place(acted.id))) acted.status = "fixed";
+  for (const item of longItems) {
+    if (item.status !== "open") continue;
     item.found = longs.shift();
     if (!item.found) item.status = "fixed";
   }
@@ -58,13 +71,20 @@ function recheck() {
 const unitOf = (id) => work.units.find((u) => u.id === id);
 const nameOf = (unit) => (unit.n ? `${unit.n}번 문장` : `${unit.after}번 뒤에 넣은 말`);
 const count = (status) => work.items.filter((i) => i.status === status).length;
+// AI 답에는 이유가 없어서, 한 문장에 이유가 여러 개면 같은 제안을 보여 준다. 긴 설명만 따로 찾는다
 const suggestionFor = (item) =>
-  (work.isExample && EXAMPLE.suggestions.find((s) => `s${s.n}` === item.id && s.reason === item.reason)) || null;
+  work.answer.suggestions.find((s) => `s${s.n}` === item.id
+    && (s.reason ? s.reason === item.reason : item.reason !== "긴 설명")) || null;
+
+// 이미 글에 넣은 제안인지
+const isUsed = (s) => Boolean(s) && work.units.some((u) =>
+  u.text === s.fix && (s.after === undefined ? u.n === s.n : u.after === s.after));
 
 // "긴 설명"은 문장을 바꾸지 않고, 걸린 문장 앞에 정리하는 말을 넣는다
 function insertAfter(item) {
   const suggestion = suggestionFor(item);
-  if (suggestion) return suggestion.after;
+  // 제안을 넣었는데도 길면, 지금 걸린 문장 바로 앞에 하나 더 넣는다
+  if (suggestion && !isUsed(suggestion)) return suggestion.after;
   const unit = unitOf(item.found.id);
   return unit.n ? unit.n - 1 : unit.after;
 }
@@ -81,7 +101,7 @@ function applyFix(item, text) {
   } else {
     unitOf(item.id).text = text;
   }
-  recheck();
+  recheck(item);
 }
 
 /* ---------- 화면 바꾸기 ---------- */
@@ -94,7 +114,7 @@ function show(next) {
     const label = `${n} ${name}`;
     const li = el("li");
     if (n === step) li.append(el("span", { textContent: label, "aria-current": "step" }));
-    else if (n === 1 || (n === 2 && work) || (n === 3 && work && work.items.length) || (n === 4 && work && !count("open"))) li.append(button(label, () => show(n)));
+    else if (n === 1 || (n === 2 && work) || (n === 3 && work && (work.items.length || !work.isExample)) || (n === 4 && work && !count("open"))) li.append(button(label, () => show(n)));
     else li.append(el("span", { textContent: label }));
     return li;
   }));
@@ -133,7 +153,7 @@ function drawInput() {
       text.focus();
       return;
     }
-    if (work && work.items.some((i) => i.status !== "open") && !confirm("다시 검사하면 지금까지 고친 것이 지워져요. 다시 검사할까요?")) return;
+    if (work && (work.mode === "ai" || work.items.some((i) => i.status !== "open")) && !confirm("다시 검사하면 지금까지 고친 것이 지워져요. 다시 검사할까요?")) return;
     startWork();
     show(2);
   };
@@ -226,7 +246,11 @@ function drawFind() {
     rows.length ? list : el("p", { textContent: work.items.length ? "남은 곳이 없어요." : "규칙으로 찾은 막히는 곳이 없어요." }),
     el("div", { className: "buttons" },
       button("화면 끄고 들어보기", openDark),
-      ...(open.length ? [button("AI 제안 받기", () => show(3), { className: "main" })] : [toStudent()])),
+      ...(open.length || !["example", "ai"].includes(work.mode) ? [button("AI 제안 받기", () => {
+        if (work.mode === "none") work.mode = null; // 직접 고치다가 AI 제안을 받을 수도 있다
+        show(3);
+      }, { className: "main" })] : []),
+      ...(open.length ? [] : [toStudent()])),
   ];
 }
 
@@ -235,6 +259,7 @@ function drawFind() {
 const FROM_NOTES = ["안 보임", "색 구분", "안 들림"]; // 화면 내용을 보고 만든 제안에만 근거를 쓴다
 
 function drawReview() {
+  if (!work.mode) return drawRequest();
   const order = (i) => work.units.findIndex((u) => u.id === i.id);
   const items = [...work.items].sort((a, b) => order(a) - order(b));
   const item = items.find((i) => i.status === "open");
@@ -248,13 +273,16 @@ function drawReview() {
   }
 
   const unit = unitOf(item.id);
-  const suggestion = suggestionFor(item);
+  const found = suggestionFor(item);
+  // 이미 쓴 제안이 다시 걸렸으면 같은 제안을 또 보여 주지 않는다
+  const used = isUsed(found);
+  const suggestion = used ? null : found;
   const isInsert = item.reason === "긴 설명";
   const place = isInsert ? `${insertAfter(item)}번 뒤에 넣기` : "";
   const message = el("p", { className: "error", role: "alert" });
   const label = el("h2", { id: "fix-label", textContent: "AI 제안 (확인 전)" });
   const box = el("div", { className: suggestion ? "box suggestion" : "box" },
-    suggestion ? suggestion.fix : "아직 AI 제안이 없어요. 직접 고치거나 문제없음을 고를 수 있어요.");
+    suggestion ? suggestion.fix : `${used ? "AI 제안을 썼지만 아직 막히는 곳이 있어요" : "AI 제안이 없어요"}. 직접 고치거나 문제없음을 고를 수 있어요.`);
   let editor = null;
 
   const use = (text, focus) => {
@@ -264,7 +292,7 @@ function drawReview() {
       focus.focus();
       return;
     }
-    const left = clean.match(/\[\s*교수님\s*확인[^\]]*\]?/);
+    const left = clean.match(NEEDS_CHECK);
     if (left) {
       const where = isInsert ? `${insertAfter(item)}번 뒤에 넣을 말` : nameOf(unit);
       message.textContent = `${where}에 “${left[0]}”이 남아 있어요. 내용을 채워야 다음으로 갈 수 있어요.`;
@@ -301,8 +329,8 @@ function drawReview() {
     label,
     ...(place ? [el("p", { textContent: `(${place})` })] : []),
     box,
-    ...(suggestion ? [el("p", { className: "small", textContent: "AI가 미리 만든 예시" })] : []),
-    ...(suggestion && FROM_NOTES.includes(item.reason) ? [el("p", { className: "tag", textContent: "근거: 교수님이 적은 “화면 내용”" })] : []),
+    ...(suggestion && work.isExample ? [el("p", { className: "small", textContent: "AI가 미리 만든 예시" })] : []),
+    ...(suggestion && work.notes.trim() && FROM_NOTES.includes(item.reason) ? [el("p", { className: "tag", textContent: "근거: 교수님이 적은 “화면 내용”" })] : []),
     message,
     el("div", { className: "buttons" }, accept, edit, ignore),
   ];
@@ -312,33 +340,56 @@ function drawReview() {
 
 const toStudent = () => button("학생용 수업 확인하기", () => show(4), { className: "main" });
 
-// 파일에 들어갈 쉬운 말, 말 풀이, 3문제를 교수님이 먼저 본다 (21장: 확인한 뒤에만 쓴다)
+// 파일에 들어갈 쉬운 말, 말 풀이, 3문제를 교수님이 먼저 보고 고친다 (21장: 확인한 뒤에만 쓴다)
 function drawStudent() {
   const data = studentData();
-  const units = data.parts.flatMap((p) => p.units);
-  const easy = units.filter((u) => u.easy);
+  const easy = work.units.map((unit) => ({ unit, suggestion: easyFor(unit) })).filter((e) => e.suggestion);
   const terms = [...new Set(data.parts.flatMap((p) => p.terms))];
-  const missing = [!easy.length && "쉬운 말", !terms.length && "말 풀이", !data.questions.length && "3문제"].filter(Boolean);
+  const { questions } = work.answer;
+  const missing = [!easy.length && "쉬운 말", !terms.length && "말 풀이", !questions.length && "3문제"].filter(Boolean);
   const done = el("p", { role: "status" });
-  const section = (title, list) => (list.length ? [el("h2", { textContent: title }), ...list] : []);
-  const list = (rows) => el("ul", { className: "check" }, ...rows);
+  const errors = el("div", { className: "error", role: "alert" });
+
+  const fields = []; // 고칠 수 있는 칸 [{ name, node }]
+  const field = (label, name, target, key) => {
+    const node = el("textarea", { rows: 1, value: target[key] });
+    node.oninput = () => { target[key] = node.value; };
+    fields.push({ name, node });
+    return el("label", { className: "edit" }, el("span", { textContent: label }), node);
+  };
+  const section = (title, rows) => (rows.length ? [el("h2", { textContent: title }), el("ul", { className: "check" }, ...rows)] : []);
+
+  const make = () => {
+    const wrong = fields.map(({ name, node }) => {
+      const left = node.value.match(NEEDS_CHECK);
+      const why = left ? `${name}에 “${left[0]}”이 남아 있어요` : node.value.trim() ? "" : `${name} 칸이 비어 있어요`;
+      node.setAttribute("aria-invalid", String(Boolean(why)));
+      return why && { why, node };
+    }).filter(Boolean);
+    errors.replaceChildren(...(wrong.length ? [el("ul", {}, ...wrong.map((w) => el("li", { textContent: w.why })))] : []));
+    done.textContent = "";
+    if (wrong.length) return wrong[0].node.focus();
+    done.textContent = `“${downloadStudentFile()}” 파일을 만들었어요. 받은 파일을 열어 확인해 보세요.`;
+  };
+
   return [
     heading("학생용 수업"),
     el("p", { className: "counts", textContent: `${data.title} | ${data.parts.length}부분` }),
-    el("p", { textContent: "학생용 파일에 들어갈 내용이에요. 읽어 보고 파일을 만들어 주세요." }),
+    el("p", { textContent: "학생용 파일에 들어갈 내용이에요. 읽어 보고, 고칠 곳은 칸에서 바로 고쳐 주세요." }),
     ...(missing.length ? [el("p", { className: "tag", textContent: `이 파일에는 ${missing.join(", ")} 내용이 없어요. 없는 것은 빼고 만들어요.` })] : []),
-    ...section("쉬운 말", easy.length ? [list(easy.map((u) => el("li", {},
-      el("p", { textContent: `${u.n ? `${u.n}번 문장` : `${u.after}번 뒤에 넣은 말`}: ${u.text.join(" ")}` }),
-      el("p", { className: "tag", textContent: `쉬운 말: ${u.easy.join(" ")}` }))))] : []),
-    ...section("말 풀이", terms.length ? [list(terms.map((t) => el("li", { textContent: `${t.term}: ${t.mean}` })))] : []),
-    ...section("3문제", data.questions.length ? [list(data.questions.map((q, i) => el("li", {},
-      el("p", { className: "tag", textContent: `${i + 1}. ${q.q}` }),
-      ...q.options.map((o, k) => el("p", { textContent: `${k + 1}) ${o}${k === q.answer ? " [정답]" : ""}` })),
-      el("p", { textContent: `해설: ${q.why}` }))))] : []),
+    ...section("쉬운 말", easy.map(({ unit, suggestion }) => el("li", {},
+      el("p", { textContent: `${nameOf(unit)}: ${unit.text}` }),
+      field("쉬운 말", `${nameOf(unit)}의 쉬운 말`, suggestion, "easy")))),
+    ...section("말 풀이", terms.map((t) => el("li", {}, field(t.term, `말 풀이 “${t.term}”`, t, "mean")))),
+    ...section("3문제", questions.map((q, i) => el("li", {},
+      field(`문제 ${i + 1}`, `문제 ${i + 1}`, q, "q"),
+      ...q.options.map((_, k) => field(`보기 ${k + 1}`, `문제 ${i + 1}의 보기 ${k + 1}`, q.options, k)),
+      el("fieldset", {}, el("legend", { textContent: "정답" }), ...q.options.map((_, k) => el("label", {},
+        el("input", { type: "radio", name: `answer${i}`, checked: q.answer === k, onchange: () => { q.answer = k; } }), ` ${k + 1}번`))),
+      field("해설", `문제 ${i + 1}의 해설`, q, "why")))),
     ...(work.isExample ? [el("p", { className: "small", textContent: "AI가 미리 만든 예시" })] : []),
-    el("div", { className: "buttons" }, button("학생용 파일 만들기", () => {
-      done.textContent = `“${downloadStudentFile()}” 파일을 만들었어요. 받은 파일을 열어 확인해 보세요.`;
-    }, { className: "main" })),
+    errors,
+    el("div", { className: "buttons" }, button("학생용 파일 만들기", make, { className: "main" })),
     done,
   ];
 }
