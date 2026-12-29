@@ -1,7 +1,8 @@
 "use strict";
 // 배움의 사각지대: 강의를 들으면 막히는 말이 나올 때 도움말이 저절로 나온다.
 // 화면: 처음 → 강의 듣기 → 다 들은 뒤. 내 강의를 넣는 화면과 AI 도움말을 받는 화면은 따로 있다.
-// 막히는 말을 찾는 규칙은 checker-rules.js. 강의 글은 글자로만 다루고, 인터넷으로 아무것도 보내지 않는다.
+// 막히는 말을 찾는 규칙은 checker-rules.js. 강의 글은 글자로만 다룬다.
+// 인터넷으로 보내는 것은 없다. 단, [강의와 같이 듣기]를 켜면 브라우저의 받아쓰기가 소리를 브라우저 회사로 보낼 수 있다.
 
 const $ = (id) => document.getElementById(id);
 function el(tag, props = {}, ...children) {
@@ -84,7 +85,10 @@ function drawHome() {
       el("p", { className: "bubble help" }, el("b", { textContent: "저절로 나오는 도움말" }), "물건을 팔아 3월에 100만 원, 6월에 300만 원을 받았어요.")),
     el("div", { className: "buttons" }, button("▶ 예시 강의 듣기", () => { prepareSample(); show(drawPlayer); play(); }, { className: "main start" })),
     el("p", { textContent: "누르면 바로 소리가 나요. 2분쯤 걸려요." }),
-    el("div", { className: "buttons" }, button("내 강의로 해 보기", () => show(drawOwn))),
+    el("h2", { textContent: "진짜 강의에서 써 보기" }),
+    el("div", { className: "buttons" },
+      button("강의와 같이 듣기 (시험판)", () => show(drawLiveIntro)),
+      button("자막 붙여넣기", () => show(drawOwn))),
     el("p", { className: "small", textContent: "예시 강의는 가상의 강의이고, 목소리와 도움말은 AI가 미리 만들었어요." }),
   ];
 }
@@ -111,7 +115,7 @@ function drawOwn() {
     return false;
   };
   return [
-    heading("내 강의로 해 보기"),
+    heading("자막 붙여넣기"),
     el("p", { textContent: "강의 자막을 붙여넣으면 소리로 읽어 주면서, 막히는 말이 나올 때 도와줘요." }),
     ...field("text", "강의 자막", "강의 사이트의 자막이나 받아쓴 글을 복사해서 붙여넣으세요.", text),
     error,
@@ -275,6 +279,7 @@ function hush() {
 }
 function stop() {
   playing = false;
+  stopLive();
   hush();
 }
 
@@ -406,7 +411,7 @@ function drawNow() {
 
 // 새 도움말은 맨 위에 크게 나온다. 이미 나온 것이면 다시 맨 위로 올린다
 function popHelp(help) {
-  shown = [help, ...shown.filter((h) => h.key !== help.key)];
+  shown = [help, ...shown.filter((h) => h.key !== help.key)].slice(0, 30);
   $("empty").hidden = true;
   $("helps").replaceChildren(...shown.map((h, i) => el("div", { className: i ? "card" : "card now" },
     el("b", { textContent: h.title }),
@@ -465,6 +470,166 @@ function stuck() {
   $("stuck-note").textContent = `${unit.id}번 문장을 질문에 담았어요. 다 들으면 교수님께 보낼 수 있어요.`;
 }
 
+/* ---------- 강의와 같이 듣기 (시험판) ---------- */
+// 브라우저의 받아쓰기로 옆에서 나는 강의 소리를 듣고, 막히는 말이 나오면 도움말을 띄운다.
+// 받아쓴 글에는 마침표가 없어서 긴 문장과 긴 설명은 찾지 않는다. 강의 화면은 볼 수 없어서 "이게"가 무엇인지는 알 수 없다.
+
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let live = null; // 듣는 중이면 { rec, seen, session }
+let awake = null; // 듣는 동안 휴대폰 화면이 꺼지지 않게 한다
+
+// 규칙에 있는 관용어의 뜻
+const MEANINGS = [
+  [/^발벗고/, "발 벗고 나서다", "아주 열심히 하다"],
+  [/^한눈에/, "한눈에", "한 번만 보고 바로"],
+  [/^불보듯/, "불 보듯 뻔하다", "틀림없이 그렇게 되다"],
+  [/^도마위/, "도마 위에 오르다", "사람들이 잘잘못을 따지는 이야깃거리가 되다"],
+  [/^밑빠진/, "밑 빠진 독", "아무리 채워도 채워지지 않는 것"],
+  [/^감잡/, "감 잡다", "대강 알아차리다"],
+  [/^발목을잡/, "발목을 잡다", "일을 못 하게 막다"],
+  [/^손을/, "손을 떼다", "하던 일을 그만두다"],
+  [/^귀가얇/, "귀가 얇다", "남의 말을 쉽게 믿다"],
+];
+const POINTS = /보시면|보시다시피|밑줄|화살표|왼쪽|오른쪽/;
+
+// "여기", "이렇게"는 평소에도 자주 하는 말이라, 화면을 보라는 말이 있거나 두 번 넘게 가리킬 때만 알린다
+function catches(text) {
+  return inspect([{ id: 1, text }], 999).filter((f) => WHY[f.reason] && f.reason !== "긴 문장"
+    && (f.reason !== "안 보임" || f.marks.length > 1 || f.marks.some(([s, e]) => POINTS.test(text.slice(s, e)))));
+}
+function liveHelp(text, f) {
+  const words = f.marks.map(([s, e]) => text.slice(s, e));
+  if (f.reason === "어려운 말") {
+    const known = words.map((w) => MEANINGS.find(([re]) => re.test(w.replace(/\s/g, "")))).filter(Boolean);
+    if (known.length === words.length) return { title: "쉽게 말하면", say: known.map(([, name, mean]) => `${name}: ${mean}`).join(" / "), ask: false };
+  }
+  const word = wordsOf({ text }, f);
+  return {
+    "안 보임": { title: "화면을 가리키는 말이에요", say: `${word}: 무엇인지 말로는 나오지 않았어요. 질문에 담았어요.` },
+    "색 구분": { title: "색으로만 한 설명이에요", say: `${word}: 무엇인지 말로는 나오지 않았어요. 질문에 담았어요.` },
+    "안 들림": { title: "소리로만 나온 내용이에요", say: "어떤 소리였는지 질문에 담았어요." },
+    "어려운 말": { title: "뜻을 모르면 막히는 말이에요", say: `${word}: 뜻을 질문에 담았어요.` },
+  }[f.reason];
+}
+
+function drawLiveIntro() {
+  return [
+    heading("강의와 같이 듣기 (시험판)"),
+    el("p", { textContent: "원격강의를 스피커로 틀어 두세요. 이 웹이 옆에서 같이 듣다가, 막히는 말이 나오면 저절로 알려 줘요." }),
+    el("ul", {}, ...[
+      "이어폰으로 들으면 이 웹에는 강의 소리가 들리지 않아요.",
+      "강의 화면은 볼 수 없어요. “이게”가 무엇인지는 알려 주지 못하고, 교수님께 보낼 질문으로 담아요.",
+      "잘못 알아듣거나 놓치는 말이 있을 수 있어요.",
+    ].map((t) => el("li", { textContent: t }))),
+    el("p", { className: "card now" }, el("b", { textContent: "켜기 전에 꼭 읽어 주세요" }),
+      "마이크에 들리는 소리는 글로 바꾸기 위해 브라우저 회사(크롬은 구글)로 보내질 수 있어요. 옆 사람의 말도 들어갈 수 있으니 조용한 곳에서 켜고, 그래도 되는 강의인지 확인하세요. 이 웹은 소리를 저장하지 않아요."),
+    ...(Recognition ? [] : [el("p", { className: "error", role: "alert", textContent: "이 브라우저에서는 같이 듣기가 안 돼요. 크롬에서 열어 주세요." })]),
+    el("div", { className: "buttons" },
+      button("같이 듣기 시작", () => { show(drawLive); startLive(); }, { className: "main start", disabled: !Recognition }),
+      button("처음으로", () => show(drawHome))),
+  ];
+}
+
+function drawLive() {
+  shown = [];
+  work = { title: "", units: [], rows: [], answer: { sentences: [], breaks: [], terms: [], questions: [] }, live: true };
+  return [
+    heading("같이 듣는 중"),
+    el("p", { id: "live-state", role: "status", textContent: "마이크를 써도 되는지 물으면 [허용]을 눌러 주세요." }),
+    el("p", { id: "live-error", className: "error", role: "alert" }),
+    el("div", { className: "player" },
+      el("section", { "aria-label": "들은 말" },
+        el("p", { id: "caption", className: "caption alone" }, el("b", { textContent: "지금 들은 말" }), "아직 들은 말이 없어요."),
+        el("p", { className: "small", textContent: "잘 되는지 보려면 “자, 여기 보시면 이게 올라가죠”라고 소리 내어 말해 보세요." })),
+      el("section", { className: "side", "aria-label": "도움말" },
+        el("h2", { textContent: "도움말" }),
+        el("p", { id: "empty", textContent: "강의를 들으세요. 막히는 말이 나오면 여기에 저절로 나와요." }),
+        el("div", { id: "helps", role: "log" }))),
+    el("div", { className: "controls" },
+      button("이해가 안 돼요", liveStuck, { id: "stuck" }),
+      button("잠깐 멈추기", () => (live ? (stopLive(), liveState("멈췄어요.")) : startLive()), { id: "listen" }),
+      button("다 들었어요", () => show(drawEnd), { className: "main" })),
+    el("p", { id: "stuck-note", role: "status" }),
+  ];
+}
+const liveState = (text) => {
+  $("live-state").textContent = text;
+  $("listen").textContent = live ? "잠깐 멈추기" : "이어서 듣기";
+};
+
+function startLive() {
+  const mine = { rec: new Recognition(), seen: new Set(), session: 0, quick: 0, began: 0 };
+  live = mine;
+  const { rec } = mine;
+  rec.lang = "ko-KR";
+  rec.continuous = true;
+  rec.interimResults = true;
+  const fail = (text) => { stopLive(); $("live-error").textContent = text; liveState("듣기가 꺼졌어요."); };
+  rec.onstart = () => { if (live === mine) { mine.began = Date.now(); liveState("듣고 있어요. 강의를 틀어 주세요."); } };
+  rec.onresult = (e) => { if (live === mine) for (let i = e.resultIndex; i < e.results.length; i += 1) hear(mine, i, e.results[i]); };
+  rec.onerror = (e) => {
+    if (live !== mine) return;
+    const why = {
+      "not-allowed": "마이크를 쓸 수 없어요. 주소창 옆에서 마이크를 허용한 뒤 [이어서 듣기]를 눌러 주세요.",
+      "service-not-allowed": "이 브라우저에서는 받아쓰기를 쓸 수 없어요. 크롬에서 열어 주세요.",
+      "audio-capture": "마이크를 찾지 못했어요. 마이크가 연결됐는지 확인해 주세요.",
+      network: "받아쓰기 서버에 연결하지 못했어요. 인터넷을 확인하거나 크롬에서 열어 주세요.",
+      "language-not-supported": "이 브라우저는 한국어 받아쓰기를 하지 못해요. 크롬에서 열어 주세요.",
+    }[e.error];
+    if (why) fail(why); // 조용해서 멈춘 것(no-speech)은 아래에서 다시 켠다
+  };
+  // 브라우저는 조용하거나 오래 들으면 스스로 멈춘다. 그때마다 다시 켠다
+  rec.onend = () => {
+    if (live !== mine) return;
+    mine.quick = Date.now() - mine.began < 1000 ? mine.quick + 1 : 0;
+    if (mine.quick >= 5) return fail("받아쓰기가 자꾸 꺼져요. 크롬에서 다시 열어 주세요.");
+    mine.session += 1;
+    setTimeout(() => { if (live === mine) try { rec.start(); } catch { fail("다시 켜지 못했어요. [이어서 듣기]를 눌러 주세요."); } }, 300);
+  };
+  $("live-error").textContent = "";
+  try { rec.start(); } catch { return fail("받아쓰기를 켜지 못했어요. 크롬에서 열어 주세요."); }
+  liveState("마이크를 써도 되는지 물으면 [허용]을 눌러 주세요.");
+  if (navigator.wakeLock) navigator.wakeLock.request("screen").then((lock) => { if (live === mine) awake = lock; else lock.release(); }).catch(() => {});
+}
+function stopLive() {
+  if (!live) return;
+  const { rec } = live;
+  live = null;
+  try { rec.abort(); } catch { /* 이미 멈췄다 */ }
+  if (awake) awake.release();
+  awake = null;
+}
+
+// 말이 끝나기 전에도 막히는 말이 들리면 바로 알린다. 같은 말을 두 번 알리지 않는다
+function hear(mine, i, result) {
+  const text = result[0].transcript.trim();
+  if (!text) return;
+  const found = catches(text);
+  $("caption").replaceChildren(el("b", { textContent: "지금 들은 말" }), text);
+  $("stuck-note").textContent = "";
+  for (const f of found) {
+    const key = `${mine.session}-${i}-${f.reason}`;
+    if (!result.isFinal && mine.seen.has(key)) continue;
+    mine.seen.add(key);
+    popHelp({ key, terms: [], why: [], ...liveHelp(text, f) });
+  }
+  if (!result.isFinal) return;
+  const last = work.units[work.units.length - 1];
+  if (last && last.text === text && last.at === `${mine.session}-${i}`) return;
+  work.units.push({ id: work.units.length + 1, text, at: `${mine.session}-${i}` });
+  const asks = found.filter((f) => liveHelp(text, f).ask !== false);
+  if (asks.length) work.rows.push({ n: work.units.length, text, found: asks, easy: "", ask: askFor({ text, found: asks }), picked: true });
+}
+
+function liveStuck() {
+  const unit = work.units[work.units.length - 1];
+  if (!unit) { $("stuck-note").textContent = "아직 들은 말이 없어요."; return; }
+  if (!work.rows.some((r) => r.n === unit.id)) {
+    work.rows.push({ n: unit.id, text: unit.text, found: [], easy: "", ask: "이 부분이 이해가 안 돼요. 쉽게 설명해 주세요.", picked: true });
+  }
+  $("stuck-note").textContent = `“${unit.text}”을(를) 질문에 담았어요.`;
+}
+
 /* ---------- 다 들은 뒤 ---------- */
 
 function questionText() {
@@ -479,7 +644,7 @@ function drawEnd() {
   const { copy, status } = copier(box, "복사했어요. 교수님께 보낼 곳에 붙여넣으세요.");
   const { questions } = work.answer;
   return [
-    heading("끝까지 들었어요"),
+    heading(work.live ? "같이 듣기를 마쳤어요" : "끝까지 들었어요"),
     ...(count ? [
       el("h2", {}, el("label", { htmlFor: "questions", textContent: `교수님께 보낼 질문 ${count}개가 준비됐어요` })),
       box,
@@ -489,7 +654,7 @@ function drawEnd() {
     ...(questions.length ? [el("h2", { textContent: "잘 이해했는지 확인해 봐요" }), ...questions.map(drawQuestion),
       el("p", { className: "small", textContent: "문제는 AI가 만들어서 틀릴 수 있어요." })] : []),
     el("div", { className: "buttons" },
-      button("처음부터 다시 듣기", () => { show(drawPlayer); play(); }),
+      work.live ? button("다시 같이 듣기", () => show(drawLiveIntro)) : button("처음부터 다시 듣기", () => { show(drawPlayer); play(); }),
       button("처음으로", () => show(drawHome))),
   ];
 }
