@@ -89,7 +89,36 @@ const UI = {
     reading: "읽는 중",
     unitN: (n) => `${n}단원`,
     teacherOpen: "교수자용 수업 만들기",
-    defaultLesson: "기본 수업으로 돌아가기"
+    defaultLesson: "기본 수업으로 돌아가기",
+    listen: {
+      title: "듣고 답하기",
+      howToTitle: "사용법",
+      howTo: [
+        "듣고 답하기를 시작해요. 수업을 듣고 문제에 답해요.",
+        "답할 때는 숫자 1, 2, 3을 누르세요.",
+        "스페이스는 멈춤과 계속, R은 다시, S는 천천히, E는 쉽게, N은 다음, Esc는 끝내기예요."
+      ],
+      goOnFrom: (where) => `지난번에 이어서 시작해요. ${where}`,
+      number: (n) => `${n}번`,
+      ask: (n) => `답을 골라 주세요. ${Array.from({ length: n }, (_, i) => i + 1).join(", ")} 중에 누르세요.`,
+      confirm: (n) => `${n}번을 골랐어요. 맞으면 Enter, 바꾸려면 다시 고르세요.`,
+      onlyUpTo: (n) => `보기는 ${n}번까지 있어요.`,
+      pickFirst: "답을 고르면 다음으로 가요.",
+      studyAgain: (names) => `다시 볼 단원: ${names}`,
+      over: "모두 끝났어요. R을 누르면 결과를 다시 듣고, Esc를 누르면 끝내요.",
+      paused: "멈췄어요. Space를 누르면 계속해요.",
+      slowOn: "천천히 읽을게요.",
+      slowOff: "보통 빠르기로 읽을게요.",
+      easyOn: "쉬운 한국어로 읽을게요.",
+      easyOff: "원래 글로 읽을게요.",
+      easyNone: "쉬운 글은 한국어에만 있어요.",
+      pressNext: "N을 누르면 다음 문장이 나와요.",
+      mine: "내가 고른 답",
+      end: "끝내기",
+      keysTitle: "키보드",
+      keys: [["1 2 3", "답하기"], ["Enter", "답 확인"], ["Space", "멈춤 / 계속"], ["R", "다시"],
+        ["S", "천천히"], ["E", "쉽게"], ["N", "다음"], ["Esc", "끝내기"]]
+    }
   },
   // 쉬운 한국어: 한국어 메뉴에서 어려운 말만 바꾼다 (아래 Object.assign)
   easy: {
@@ -197,7 +226,36 @@ const UI = {
     reading: "Reading",
     unitN: (n) => `Unit ${n}`,
     teacherOpen: "For teachers: make a lesson (Korean)",
-    defaultLesson: "Back to the default lesson"
+    defaultLesson: "Back to the default lesson",
+    listen: {
+      title: "Listen and answer",
+      howToTitle: "How to use",
+      howTo: [
+        "Listen and answer is starting. Listen to the lesson and answer the questions.",
+        "To answer, press the number 1, 2, or 3.",
+        "Space is pause and continue, R is repeat, S is slower, E is easier, N is next, and Escape is end."
+      ],
+      goOnFrom: (where) => `Continuing from last time. ${where}`,
+      number: (n) => `Number ${n}`,
+      ask: (n) => `Choose your answer. Press ${Array.from({ length: n }, (_, i) => i + 1).join(", ")}.`,
+      confirm: (n) => `You chose number ${n}. Press Enter if that is right, or choose again to change it.`,
+      onlyUpTo: (n) => `There are only ${n} choices.`,
+      pickFirst: "Choose an answer to go on.",
+      studyAgain: (names) => `Units to study again: ${names}`,
+      over: "That is the end. Press R to hear the results again, or Escape to finish.",
+      paused: "Paused. Press Space to continue.",
+      slowOn: "Reading slowly.",
+      slowOff: "Reading at normal speed.",
+      easyOn: "",
+      easyOff: "",
+      easyNone: "The easier version is only in Korean.",
+      pressNext: "Press N for the next sentence.",
+      mine: "your choice",
+      end: "End",
+      keysTitle: "Keyboard",
+      keys: [["1 2 3", "Answer"], ["Enter", "Confirm answer"], ["Space", "Pause / continue"], ["R", "Repeat"],
+        ["S", "Slower"], ["E", "Easier (Korean only)"], ["N", "Next"], ["Esc", "End"]]
+    }
   },
   vi: {
     goal: "Mục tiêu học tập",
@@ -286,7 +344,36 @@ const UI = {
     reading: "Đang đọc",
     unitN: (n) => `Bài ${n}`,
     teacherOpen: "Dành cho giảng viên: tạo bài học (tiếng Hàn)",
-    defaultLesson: "Về bài học mặc định"
+    defaultLesson: "Về bài học mặc định",
+    listen: {
+      title: "Nghe và trả lời",
+      howToTitle: "Cách sử dụng",
+      howTo: [
+        "Bắt đầu nghe và trả lời. Hãy nghe bài học rồi trả lời câu hỏi.",
+        "Để trả lời, hãy nhấn số 1, 2 hoặc 3.",
+        "Phím cách là tạm dừng và tiếp tục, R là đọc lại, S là đọc chậm, E là dễ hơn, N là tiếp theo, Esc là kết thúc."
+      ],
+      goOnFrom: (where) => `Tiếp tục từ lần trước. ${where}`,
+      number: (n) => `Số ${n}`,
+      ask: (n) => `Hãy chọn đáp án. Nhấn ${Array.from({ length: n }, (_, i) => i + 1).join(", ")}.`,
+      confirm: (n) => `Bạn đã chọn số ${n}. Nếu đúng, nhấn Enter. Nếu muốn đổi, hãy chọn lại.`,
+      onlyUpTo: (n) => `Chỉ có ${n} lựa chọn.`,
+      pickFirst: "Hãy chọn đáp án để đi tiếp.",
+      studyAgain: (names) => `Bài cần học lại: ${names}`,
+      over: "Đã hết. Nhấn R để nghe lại kết quả, nhấn Esc để kết thúc.",
+      paused: "Đã tạm dừng. Nhấn phím cách để tiếp tục.",
+      slowOn: "Sẽ đọc chậm.",
+      slowOff: "Sẽ đọc với tốc độ bình thường.",
+      easyOn: "",
+      easyOff: "",
+      easyNone: "Bản dễ hơn chỉ có bằng tiếng Hàn.",
+      pressNext: "Nhấn N để xem câu tiếp theo.",
+      mine: "bạn đã chọn",
+      end: "Kết thúc",
+      keysTitle: "Bàn phím",
+      keys: [["1 2 3", "Trả lời"], ["Enter", "Xác nhận đáp án"], ["Space", "Tạm dừng / tiếp tục"], ["R", "Đọc lại"],
+        ["S", "Đọc chậm"], ["E", "Dễ hơn (chỉ tiếng Hàn)"], ["N", "Tiếp theo"], ["Esc", "Kết thúc"]]
+    }
   }
 };
 UI.easy = Object.assign({}, UI.ko, UI.easy);
@@ -319,7 +406,7 @@ const STORE_KEY = "learn-for-all-v1";
 // 진도는 수업마다 따로 저장한다. 기본 수업은 예전 이름을 그대로 쓴다.
 const storeKey = () => (lesson === LESSON ? STORE_KEY : `${STORE_KEY}:${lessonHash(lesson)}`);
 // 교수자가 만든 수업의 번역은 사람이 검토하기 전이므로 늘 초안이다
-const isReviewed = () => (lesson === LESSON ? REVIEWED[lang] : lang === "ko");
+const isReviewed = (l) => (lesson === LESSON ? REVIEWED[l] : l === "ko");
 let storageOK = true;
 
 function save() {
@@ -396,13 +483,31 @@ function drawFrame() {
   id("chosen").textContent = chosenLine();
   id("change").textContent = ui().change;
 
-  const draft = id("draft");
-  draft.hidden = teacherMode || isReviewed();
-  draft.textContent = ui().draft;
-  if (LANGS[lang].html !== "ko") {
+  id("listen").hidden = true; // 첫 화면과 복귀 화면에서만 offerListening()이 보여 준다
+  drawDraft(lang);
+  drawStorageNote();
+}
+
+function drawDraft(l) {
+  const draft = document.getElementById("draft");
+  draft.hidden = teacherMode || isReviewed(l);
+  draft.textContent = UI[l].draft;
+  if (LANGS[l].html !== "ko") {
     draft.append(" (", el("span", { lang: "ko" }, "번역 검토 중인 초안"), ")");
   }
-  drawStorageNote();
+}
+
+// 맨 위의 [듣고 답하기]. 이 화면에서 Tab을 처음 누르면 여기로 온다.
+function offerListening() {
+  const listen = document.getElementById("listen");
+  listen.textContent = ui().listen.title;
+  listen.hidden = false;
+  // 다른 화면에서 돌아오면 초점이 제목에 있으므로, 제목에서 누른 첫 Tab도 여기로 보낸다
+  screen.querySelector("h1").addEventListener("keydown", (e) => {
+    if (e.key !== "Tab" || e.shiftKey) return;
+    e.preventDefault();
+    listen.focus();
+  }, { once: true });
 }
 
 function drawStorageNote() {
@@ -446,9 +551,9 @@ function stopReading() {
 }
 
 // 지금 언어와 같은 언어의 음성만 고른다. 없으면 undefined
-function findVoice() {
+function findVoice(l = lang) {
   if (!synth) return undefined;
-  const want = LANGS[lang].voice.toLowerCase();
+  const want = LANGS[l].voice.toLowerCase();
   const code = (v) => v.lang.replace("_", "-").toLowerCase();
   const voices = synth.getVoices();
   return voices.find((v) => code(v) === want)
@@ -461,6 +566,9 @@ if (synth) {
   setTimeout(() => { voicesWaited = true; updateReader(); }, 2000);
   window.addEventListener("pagehide", () => synth.cancel());
 }
+
+// 긴 글은 중간에 끊기는 브라우저가 있어 문장으로 나누어 읽는다
+const toSentences = (text) => text.replace(/([.!?]["']?)\s+/g, "$1\n").split("\n");
 
 // [읽기][멈추기]. getTexts는 읽을 글 목록을 돌려주는 함수
 function reader(getTexts) {
@@ -477,8 +585,7 @@ function reader(getTexts) {
       return;
     }
     notice.textContent = "";
-    // 긴 글은 중간에 끊기는 브라우저가 있어 문장으로 나누어 읽는다
-    const parts = getTexts().filter(Boolean).flatMap((t) => t.replace(/([.!?]["']?)\s+/g, "$1\n").split("\n"));
+    const parts = getTexts().filter(Boolean).flatMap(toSentences);
     const mine = parts.map((text) => {
       const u = new SpeechSynthesisUtterance(text);
       u.voice = voice;
@@ -632,6 +739,7 @@ function showStart(focusId = null) {
     el("div", { className: "buttons" }, button(ui().start, () => showHelp(null), true)),
     teacherLinks()
   );
+  offerListening();
   if (focusId) document.getElementById(focusId).focus();
 }
 
@@ -698,6 +806,7 @@ function showHelp(back, focusId = null) {
   }
 }
 
+document.getElementById("listen").onclick = startListening;
 document.getElementById("change").onclick = () => showHelp(current);
 
 // ---------- 쉬는 화면, 복귀 화면 ----------
@@ -724,6 +833,7 @@ function showResume(resting = false) {
         button(ui().toResult, showResult, true),
         button(ui().restart, restart)),
       teacherLinks());
+    offerListening();
     return;
   }
   const last = lesson.units.filter((u) => done.includes(u.id)).pop();
@@ -741,6 +851,7 @@ function showResume(resting = false) {
       clearButton()),
     ...(resting ? [] : [teacherLinks()])
   );
+  offerListening();
 }
 
 // ---------- 2. 수업 ----------
@@ -982,6 +1093,333 @@ function showResult() {
     el("p", { className: "key" }, lesson.summary[lang]),
     el("div", { className: "buttons" }, button(ui().restart, restart), clearButton())
   );
+}
+
+// ==================================================================
+// 듣고 답하기: 수업 → 문제 → 결과를 소리로 듣고 키보드로 답하는 화면
+// ==================================================================
+
+let listening = null; // 듣고 답하기가 켜져 있을 때의 상태
+
+function startListening() {
+  // 아직 안 끝낸 단원이나 문제부터 듣는다. 이미 다 끝냈으면 처음부터 다시 듣는다
+  const again = nextStep().go === showResult;
+  const unitIndex = again ? 0 : lesson.units.findIndex((u) => !done.includes(u.id));
+  const quizIndex = lesson.quiz.findIndex((q) => !(q.id in answers));
+
+  listening = {
+    lang,             // 이 모드에서만 쓰는 언어. E(쉽게)를 눌러도 다른 화면은 그대로다
+    slow: false,
+    paused: false,
+    finished: false,  // 지금 묶음을 끝까지 읽고 기다리는 중인지
+    blocks: [],       // 읽을 글 묶음. 글마다 { text: (언어) => 글, whole: 문장으로 나누지 않음 }
+    block: 0,
+    sentence: 0,
+    onEnd: null,      // 묶음을 다 읽은 뒤 할 일
+    question: null,   // 지금 풀고 있는 문제 번호
+    picked: null,     // 골랐지만 아직 확인하지 않은 보기
+    note: "",
+    timer: 0,
+    run: 0            // 읽기를 새로 시작할 때마다 늘어난다. 지난 읽기가 끝난 신호를 거른다
+  };
+
+  show(ui().listen.title, [],
+    el("p", { id: "listen-place", className: "progress" }),
+    el("p", { id: "listen-now" }),
+    el("p", { id: "listen-note", className: "reading" }),
+    el("div", { id: "listen-question" }),
+    el("div", { className: "buttons" }, button(ui().listen.end, stopListening)),
+    el("h2", { id: "listen-keys-title" }),
+    el("dl", { id: "listen-keys" })
+  );
+  document.getElementById("tools").hidden = true;
+  document.addEventListener("keydown", listenKey);
+
+  const go = () => (unitIndex === -1 ? listenQuestion(quizIndex) : listenUnit(unitIndex));
+  const fromStart = unitIndex === 0;
+  listenPlay([
+    ...[0, 1, 2].map((i) => ({ whole: true, text: (l) => UI[l].listen.howTo[i] })),
+    { text: (l) => lesson.title[l] },
+    ...(fromStart ? [{ whole: true, text: (l) => `${UI[l].goal}: ${lesson.goal[l]}` }]
+      : [{ whole: true, text: (l) => UI[l].listen.goOnFrom(unitIndex === -1
+        ? UI[l].quizProgress(quizIndex + 1, lesson.quiz.length)
+        : UI[l].unitProgress(unitIndex + 1, lesson.units.length)) }])
+  ], go, (l) => UI[l].listen.howToTitle);
+}
+
+function stopListening() {
+  clearTimeout(listening.timer);
+  listening = null;
+  document.removeEventListener("keydown", listenKey);
+  if (!started) showStart();
+  else if (nextStep().go === showResult) showResult();
+  else showResume(true);
+}
+
+// ---------- 순서: 단원 → 문제 → 결과 ----------
+
+function listenUnit(index) {
+  const unit = lesson.units[index];
+  if (!started) {
+    started = true;
+    save();
+  }
+  const place = (l) => UI[l].unitProgress(index + 1, lesson.units.length);
+  listenPlay([
+    { whole: true, text: (l) => `${place(l)}: ${unit.title[l]}` },
+    // 예시 글은 처음 한 번 읽는다
+    ...(index === 0 && lesson.sample.ko ? [{ text: (l) => `${UI[l].sample}: ${lesson.sample[l]}` }] : []),
+    ...unit.body.ko.map((_, i) => ({ text: (l) => unit.body[l][i] })),
+    { whole: true, text: (l) => `${UI[l].key}: ${unit.key[l]}` },
+    { text: (l) => `${UI[l].think}: ${unit.think[l]}` }
+  ], () => {
+    if (!done.includes(unit.id)) done.push(unit.id);
+    save();
+    if (index + 1 < lesson.units.length) listenUnit(index + 1);
+    else listenQuestion(0);
+  }, place);
+}
+
+function listenQuestion(index) {
+  const q = lesson.quiz[index];
+  listening.question = index;
+  listening.picked = null;
+  const place = (l) => UI[l].quizProgress(index + 1, lesson.quiz.length);
+  listenPlay([
+    { whole: true, text: (l) => `${place(l)}: ${q.question[l]}` },
+    ...q.options.ko.map((_, i) => ({
+      whole: true, text: (l) => `${UI[l].listen.number(i + 1)}: ${q.options[l][i]}`
+    })),
+    { whole: true, text: (l) => UI[l].listen.ask(q.options.ko.length) }
+  ], null, place);
+}
+
+// 고른 번호를 다시 말해 주고 Enter를 기다린다
+function listenPick(number) {
+  const count = lesson.quiz[listening.question].options.ko.length;
+  if (number > count) {
+    listenAgain((l) => UI[l].listen.onlyUpTo(count));
+    return;
+  }
+  listening.picked = number - 1;
+  listenPlay([{ whole: true, text: (l) => UI[l].listen.confirm(number) }], null);
+}
+
+function listenGrade() {
+  const index = listening.question;
+  const q = lesson.quiz[index];
+  answers[q.id] = listening.picked;
+  delete picks[q.id];
+  save();
+  listening.question = null;
+  listening.picked = null;
+  listenPlay([
+    { whole: true, text: (l) => (isRight(q) ? UI[l].right : UI[l].wrong) },
+    { whole: true, text: (l) => `${UI[l].answerIs}${UI[l].listen.number(q.answer + 1)}, ${q.options[l][q.answer]}` },
+    { text: (l) => q.explain[l] }
+  ], () => (index + 1 < lesson.quiz.length ? listenQuestion(index + 1) : listenResult()));
+}
+
+function listenResult() {
+  const all = lesson.quiz.length;
+  const count = lesson.quiz.filter(isRight).length;
+  const again = lesson.quiz.filter((q) => !isRight(q))
+    .map((q) => lesson.units.find((u) => u.id === q.unit));
+  listenPlay([
+    { whole: true, text: (l) => `${UI[l].resultTitle}: ${UI[l].score(count, all)}` },
+    { whole: true, text: (l) => (again.length === 0 ? UI[l].reached
+      : UI[l].listen.studyAgain([...new Set(again)].map((u) => u.title[l]).join(", "))) },
+    { text: (l) => `${UI[l].summary}: ${lesson.summary[l]}` },
+    { whole: true, text: (l) => UI[l].listen.over }
+  ], null, (l) => UI[l].resultTitle);
+}
+
+// ---------- 읽기 ----------
+
+// 새 묶음을 처음부터 읽는다. place는 "1/3 단원" 같은 지금 위치
+function listenPlay(blocks, onEnd, place) {
+  Object.assign(listening, { blocks, onEnd, block: 0, sentence: 0, finished: false, paused: false, note: "" });
+  if (place) listening.place = place;
+  listenSpeak();
+}
+
+function listenSentences() {
+  const { blocks, block, lang: l } = listening;
+  const text = blocks[block].text(l);
+  return blocks[block].whole ? [text] : toSentences(text);
+}
+
+// 지금 문장을 읽는다. before가 있으면 그 안내를 먼저 읽는다
+function listenSpeak(before = "") {
+  const me = listening;
+  const run = ++me.run;
+  const isOld = () => listening !== me || me.run !== run;
+  clearTimeout(me.timer);
+  me.paused = false;
+  me.finished = false;
+  me.note = before;
+  stopReading();
+
+  const voice = findVoice(me.lang);
+  if (!voice && !voicesWaited) { // 음성 목록이 준비될 때까지 잠깐 기다린다
+    me.timer = setTimeout(() => { if (!isOld()) listenSpeak(before); }, 200);
+    drawListening();
+    return;
+  }
+  const isLast = me.block === me.blocks.length - 1 && me.sentence === listenSentences().length - 1;
+  if (!voice) { // 음성이 없으면 글로 보면서 N으로 넘긴다
+    me.finished = isLast && !me.onEnd;
+    me.note = [before, UI[me.lang].noVoice, UI[me.lang].listen.pressNext].filter(Boolean).join(" ");
+    drawListening();
+    return;
+  }
+
+  const texts = [before, listenSentences()[me.sentence]].filter(Boolean);
+  speaking = texts.map((text) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = voice;
+    u.lang = voice.lang;
+    u.rate = me.slow ? 0.7 : 1;
+    u.onerror = (e) => {
+      if (isOld() || e.error === "canceled" || e.error === "interrupted") return;
+      me.run += 1;
+      stopReading();
+      me.note = `${UI[me.lang].voiceFail} ${UI[me.lang].listen.pressNext}`;
+      drawListening();
+    };
+    return u;
+  });
+  speaking[speaking.length - 1].onend = () => { if (!isOld()) listenNext(); };
+  speaking.forEach((u) => synth.speak(u));
+  drawListening();
+}
+
+// 다음 문장으로. 묶음이 끝나면 다음 할 일을 하거나 답을 기다린다
+function listenNext() {
+  const me = listening;
+  if (me.sentence + 1 < listenSentences().length) me.sentence += 1;
+  else if (me.block + 1 < me.blocks.length) {
+    me.block += 1;
+    me.sentence = 0;
+  } else if (me.onEnd) {
+    me.onEnd();
+    return;
+  } else {
+    me.run += 1;
+    stopReading();
+    me.finished = true;
+    drawListening();
+    return;
+  }
+  listenSpeak();
+}
+
+// 안내를 하나 말하고 지금 문장을 다시 읽는다
+function listenAgain(message) {
+  listenSpeak(message ? message(listening.lang) : "");
+}
+
+// ---------- 키보드 ----------
+
+// 한글 입력 상태에서도 되도록 글자가 아니면 자판 위치로 알아낸다
+function keyName(e) {
+  if (/^[a-z0-9]$/i.test(e.key)) return e.key.toUpperCase();
+  const place = /^(?:Key|Digit|Numpad)([A-Z0-9])$/.exec(e.code);
+  if (place) return place[1];
+  return e.code === "Space" ? " " : e.key;
+}
+
+function listenKey(e) {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const key = keyName(e);
+  // 버튼에 초점이 있으면 Enter와 Space는 그 버튼을 누른다
+  if ((key === "Enter" || key === " ") && e.target.closest && e.target.closest("button")) return;
+  const act = {
+    " ": listenPause, R: listenRepeat, S: listenSlow, E: listenEasy, N: listenSkip,
+    Escape: stopListening, Enter: listenEnter
+  }[key];
+  const isAnswer = /^[1-9]$/.test(key) && listening.question !== null;
+  if (!act && !isAnswer) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  if (act) act();
+  else listenPick(Number(key));
+}
+
+// 멈춤/계속. 브라우저의 pause는 멈춘 채 풀리지 않는 일이 있어, 계속하면 그 문장을 처음부터 읽는다
+function listenPause() {
+  const me = listening;
+  if (me.paused) {
+    listenSpeak();
+  } else if (!me.finished) {
+    me.run += 1;
+    clearTimeout(me.timer);
+    stopReading();
+    me.paused = true;
+    me.note = UI[me.lang].listen.paused;
+    drawListening();
+  }
+}
+
+function listenRepeat() {
+  if (listening.finished) { // 기다리는 중이면 문제(결과)를 처음부터 다시 읽는다
+    listening.block = 0;
+    listening.sentence = 0;
+  }
+  listenSpeak();
+}
+
+function listenSlow() {
+  listening.slow = !listening.slow;
+  listenAgain((l) => (listening.slow ? UI[l].listen.slowOn : UI[l].listen.slowOff));
+}
+
+// 쉬운 글은 한국어에만 있다
+function listenEasy() {
+  const me = listening;
+  if (me.lang !== "ko" && me.lang !== "easy") {
+    listenAgain((l) => UI[l].listen.easyNone);
+    return;
+  }
+  me.lang = me.lang === "ko" ? "easy" : "ko";
+  me.sentence = 0; // 문장 수가 다를 수 있어 그 문단의 처음부터
+  listenAgain((l) => (l === "easy" ? UI.easy.listen.easyOn : UI.ko.listen.easyOff));
+}
+
+function listenSkip() {
+  const me = listening;
+  if (me.finished && me.question !== null && me.picked === null) listenAgain((l) => UI[l].listen.pickFirst);
+  else if (me.finished) listenAgain();
+  else listenNext();
+}
+
+function listenEnter() {
+  if (listening.picked !== null) listenGrade();
+}
+
+// ---------- 화면 ----------
+
+function drawListening() {
+  const me = listening;
+  const l = me.lang;
+  const id = (name) => document.getElementById(name);
+  id("listen-place").textContent = me.place(l);
+  id("listen-now").textContent = listenSentences()[me.sentence];
+  id("listen-note").textContent = me.note;
+  id("listen-keys-title").textContent = UI[l].listen.keysTitle;
+  id("listen-keys").replaceChildren(...UI[l].listen.keys.map(([key, what]) =>
+    el("div", {}, el("dt", {}, el("kbd", {}, key)), el("dd", {}, what))));
+
+  // 문제를 푸는 동안은 질문과 보기도 함께 보여 준다
+  const box = id("listen-question");
+  box.replaceChildren();
+  if (me.question !== null) {
+    const q = lesson.quiz[me.question];
+    box.append(el("p", {}, el("strong", {}, q.question[l])),
+      ...q.options[l].map((text, i) => el("p", { className: me.picked === i ? "picked" : "" },
+        `${UI[l].listen.number(i + 1)}. ${text}${me.picked === i ? ` (${UI[l].listen.mine})` : ""}`)));
+  }
+  drawDraft(l);
 }
 
 // ==================================================================
