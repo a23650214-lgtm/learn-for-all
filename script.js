@@ -90,6 +90,24 @@ const UI = {
     unitN: (n) => `${n}단원`,
     teacherOpen: "교수자용 수업 만들기",
     defaultLesson: "기본 수업으로 돌아가기",
+    otherLanguage: "다른 언어 (Other languages)",
+    autoDraft: "자동 번역, 검토 안 됨",
+    otherPage: {
+      warning: "자동 번역이라 틀린 곳이 있을 수 있어요. 사람이 검토하지 않았어요. 문제의 정답 번호는 바뀌지 않아요.",
+      finding: "이 브라우저에서 되는 언어를 찾고 있어요.",
+      pick: "언어를 골라 주세요. 처음에는 언어 파일을 내려받느라 시간이 걸릴 수 있어요.",
+      working: "준비하고 있어요. 이 화면을 닫지 마세요.",
+      download: "언어 파일 내려받는 중:",
+      translate: "번역하는 중:",
+      failed: "번역하지 못했어요. 잠시 뒤 다시 고르거나, 아래처럼 브라우저 번역을 써 주세요.",
+      none: "이 브라우저에서는 이 웹의 자동 번역이 안 돼요. 아래처럼 브라우저 번역을 써 주세요.",
+      browserTitle: "브라우저 번역 쓰기",
+      browser: [
+        "컴퓨터 크롬이나 엣지: 화면의 빈 곳을 마우스 오른쪽 버튼으로 누르고 [번역]을 고르세요.",
+        "휴대폰 크롬: 오른쪽 위 메뉴(⋮)에서 [번역]을 고르세요.",
+        "브라우저 번역도 사람이 검토하지 않은 번역이에요. 정답 번호는 그대로예요."
+      ]
+    },
     listen: {
       title: "듣고 답하기",
       howToTitle: "사용법",
@@ -131,6 +149,7 @@ const UI = {
       micOn: "마이크를 켰어요. 읽기가 끝나면 말해 주세요.",
       micStopped: "마이크를 껐어요.",
       micNone: "이 브라우저에서는 말로 답하기가 안 돼요. 키보드나 버튼으로 답해 주세요.",
+      micNoLanguage: "이 언어에서는 말로 답하기가 안 돼요. 키보드나 버튼으로 답해 주세요.",
       micFail: "마이크나 음성 인식을 쓸 수 없어서 껐어요. 키보드나 버튼으로 답해 주세요.",
       micQuiet: "말소리가 들리지 않아서 마이크를 껐어요. 키보드나 버튼으로 답해 주세요.",
       micAgain: "잘 못 들었어요. 다시 말해 주세요.",
@@ -246,6 +265,24 @@ const UI = {
     unitN: (n) => `Unit ${n}`,
     teacherOpen: "For teachers: make a lesson (Korean)",
     defaultLesson: "Back to the default lesson",
+    otherLanguage: "Other languages",
+    autoDraft: "Automatic translation, not reviewed",
+    otherPage: {
+      warning: "This is automatic translation, so there may be mistakes. No person has reviewed it. The correct answer numbers do not change.",
+      finding: "Looking for languages that work in this browser.",
+      pick: "Choose a language. The first time, it may take a while to download the language files.",
+      working: "Getting ready. Please do not close this page.",
+      download: "Downloading language files:",
+      translate: "Translating:",
+      failed: "The translation did not work. Try again later, or use your browser's translation as shown below.",
+      none: "Automatic translation on this website does not work in this browser. Please use your browser's translation as shown below.",
+      browserTitle: "Use your browser's translation",
+      browser: [
+        "Chrome or Edge on a computer: right-click an empty part of the page and choose Translate.",
+        "Chrome on a phone: open the menu (⋮) at the top right and choose Translate.",
+        "Browser translation is also not reviewed by a person. The answer numbers stay the same."
+      ]
+    },
     listen: {
       title: "Listen and answer",
       howToTitle: "How to use",
@@ -287,6 +324,7 @@ const UI = {
       micOn: "The microphone is on. Speak after the reading ends.",
       micStopped: "The microphone is off.",
       micNone: "This browser cannot use voice answers. Please use the keyboard or the buttons.",
+      micNoLanguage: "Voice answers do not work in this language. Please use the keyboard or the buttons.",
       micFail: "The microphone or speech recognition is not available, so it was turned off. Please use the keyboard or the buttons.",
       micQuiet: "No speech was heard, so the microphone was turned off. Please use the keyboard or the buttons.",
       micAgain: "I did not catch that. Please say it again.",
@@ -383,6 +421,24 @@ const UI = {
     unitN: (n) => `Bài ${n}`,
     teacherOpen: "Dành cho giảng viên: tạo bài học (tiếng Hàn)",
     defaultLesson: "Về bài học mặc định",
+    otherLanguage: "Ngôn ngữ khác",
+    autoDraft: "Dịch tự động, chưa được kiểm tra",
+    otherPage: {
+      warning: "Đây là bản dịch tự động nên có thể có lỗi. Chưa có người kiểm tra. Số của đáp án đúng không thay đổi.",
+      finding: "Đang tìm các ngôn ngữ dùng được trong trình duyệt này.",
+      pick: "Hãy chọn một ngôn ngữ. Lần đầu có thể mất thời gian để tải tệp ngôn ngữ.",
+      working: "Đang chuẩn bị. Xin đừng đóng trang này.",
+      download: "Đang tải tệp ngôn ngữ:",
+      translate: "Đang dịch:",
+      failed: "Không dịch được. Hãy thử lại sau, hoặc dùng chức năng dịch của trình duyệt như dưới đây.",
+      none: "Trình duyệt này không dùng được dịch tự động của trang web. Hãy dùng chức năng dịch của trình duyệt như dưới đây.",
+      browserTitle: "Dùng chức năng dịch của trình duyệt",
+      browser: [
+        "Chrome hoặc Edge trên máy tính: nhấn chuột phải vào chỗ trống trên trang và chọn Dịch.",
+        "Chrome trên điện thoại: mở menu (⋮) ở góc trên bên phải và chọn Dịch.",
+        "Bản dịch của trình duyệt cũng chưa được người kiểm tra. Số của đáp án vẫn giữ nguyên."
+      ]
+    },
     listen: {
       title: "Nghe và trả lời",
       howToTitle: "Cách sử dụng",
@@ -424,6 +480,7 @@ const UI = {
       micOn: "Đã bật micrô. Hãy nói sau khi đọc xong.",
       micStopped: "Đã tắt micrô.",
       micNone: "Trình duyệt này không trả lời bằng giọng nói được. Hãy dùng bàn phím hoặc các nút.",
+      micNoLanguage: "Ngôn ngữ này không trả lời bằng giọng nói được. Hãy dùng bàn phím hoặc các nút.",
       micFail: "Không dùng được micrô hoặc nhận dạng giọng nói nên đã tắt. Hãy dùng bàn phím hoặc các nút.",
       micQuiet: "Không nghe thấy giọng nói nên đã tắt micrô. Hãy dùng bàn phím hoặc các nút.",
       micAgain: "Tôi chưa nghe rõ. Hãy nói lại.",
@@ -529,6 +586,7 @@ function show(title, before, ...rest) {
 function drawFrame() {
   const root = document.documentElement;
   root.lang = teacherMode ? "ko" : LANGS[lang].html;
+  root.dir = (!teacherMode && LANGS[lang].dir) || "ltr"; // 아랍어와 히브리어는 오른쪽에서 왼쪽으로
   screen.classList.remove("teacher");
   root.classList.toggle("big", help.big);
   root.classList.toggle("contrast", help.contrast);
@@ -547,10 +605,10 @@ function drawFrame() {
 
 function drawDraft(l) {
   const draft = document.getElementById("draft");
-  draft.hidden = teacherMode || isReviewed(l);
+  draft.hidden = teacherMode || Boolean(isReviewed(l));
   draft.textContent = UI[l].draft;
   if (LANGS[l].html !== "ko") {
-    draft.append(" (", el("span", { lang: "ko" }, "번역 검토 중인 초안"), ")");
+    draft.append(" (", el("span", { lang: "ko" }, l === "other" ? UI.ko.autoDraft : "번역 검토 중인 초안"), ")");
   }
 }
 
@@ -757,8 +815,10 @@ function askFirst(question, info, yes, onYes) {
 function clearRecord() {
   resetProgress();
   lang = "ko";
+  delete LANGS.other;
   help = { big: false, contrast: false, voice: false, time: 20 };
   try {
+    localStorage.removeItem(OTHER_KEY);
     localStorage.removeItem(storeKey());
   } catch (e) {
     storageOK = false;
@@ -783,7 +843,7 @@ function showStart(focusId = null) {
     b.lang = LANGS[key].html;
     b.setAttribute("aria-pressed", String(key === lang));
     return b;
-  }));
+  }), button(ui().otherLanguage, () => showOther(() => showStart())));
   languages.setAttribute("role", "group");
   languages.setAttribute("aria-label", ui().language);
 
@@ -835,7 +895,8 @@ function showHelp(back, focusId = null) {
             (on) => { help[key] = on; }))),
         group(ui().language, Object.keys(LANGS).map((key) =>
           option("radio", "lang", key, el("span", { lang: LANGS[key].html }, LANGS[key].name),
-            lang === key, () => { lang = key; }))),
+            lang === key, () => { lang = key; })).concat(
+          button(ui().otherLanguage, () => showOther(() => showHelp(back))))),
         group(ui().time, Object.keys(TIME_PLANS).map((key) =>
           option("radio", "time", key, el("span", {}, ui().minutes(key)),
             help.time === Number(key), () => { help.time = Number(key); })))
@@ -1496,8 +1557,8 @@ function listenMic() {
     micOff((l) => UI[l].listen.micStopped);
     return;
   }
-  if (!Recognition) {
-    listenAgain((l) => UI[l].listen.micNone);
+  if (!Recognition || me.lang === "other") { // 자동 번역한 언어는 알아들을 말을 정해 두지 않았다
+    listenAgain((l) => (Recognition ? UI[l].listen.micNoLanguage : UI[l].listen.micNone));
     return;
   }
   const { blocks, block, sentence, onEnd } = me;
@@ -1720,6 +1781,258 @@ function drawListening() {
         `${UI[l].listen.number(i + 1)}. ${text}${me.picked === i ? ` (${UI[l].listen.mine})` : ""}`)));
   }
   drawDraft(l);
+}
+
+// ==================================================================
+// 다른 언어: 크롬의 Translator API로 자동 번역한다 (사람이 검토하지 않음)
+// 문제의 보기 순서와 정답 번호(answer)는 번역하지 않고 원래 것을 그대로 쓴다.
+// ==================================================================
+
+const OTHER_KEY = "learn-for-all-translation"; // 마지막 번역. 새로고침해도 다시 번역하지 않게 저장한다
+const OTHER_CODES = ["ar", "bg", "bn", "cs", "da", "de", "el", "es", "fi", "fr", "he", "hi", "hr", "hu", "id",
+  "it", "ja", "kn", "lt", "mr", "nl", "no", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "ta", "te", "th", "tr",
+  "uk", "zh", "zh-Hant"];
+const OTHER_VOICES = { zh: "zh-CN", "zh-Hant": "zh-TW", no: "nb-NO" };
+
+// 숫자가 들어가는 메뉴 글: 쓰일 수 있는 숫자를 모두 미리 번역해 둔다
+function numbersFor(name) {
+  const units = lesson.units.length;
+  const all = lesson.quiz.length;
+  const most = Math.max(...lesson.quiz.map((q) => q.options.ko.length));
+  const upTo = (n, from = 1) => Array.from({ length: n - from + 1 }, (_, i) => i + from);
+  return {
+    unitProgress: upTo(units).map((n) => [n, units]),
+    quizProgress: upTo(all).map((n) => [n, all]),
+    score: upTo(all, 0).map((n) => [n, all]),
+    unitsDone: upTo(units, 0).map((n) => [n, units]),
+    minutes: Object.keys(TIME_PLANS).map((n) => [n]),
+    planTitle: Object.values(TIME_PLANS).map((plan) => [plan.length]),
+    unitN: upTo(units).map((n) => [n]),
+    number: upTo(most).map((n) => [n]),
+    ask: upTo(most).map((n) => [n]),
+    confirm: upTo(most).map((n) => [n]),
+    onlyUpTo: upTo(most).map((n) => [n])
+  }[name];
+}
+
+// 번역해도 숫자가 그대로인지 (다른 나라 숫자 모양도 견준다)
+function sameNumbers(a, b) {
+  const digits = (text) => (text.match(/\p{Nd}/gu) || [])
+    .map((ch) => {
+      let zero = ch.codePointAt(0); // 숫자 글자는 0부터 9까지 이어져 있다
+      while (/\p{Nd}/u.test(String.fromCodePoint(zero - 1)) && ch.codePointAt(0) - zero < 9) zero -= 1;
+      return ch.codePointAt(0) - zero;
+    }).sort().join("");
+  return digits(a) === digits(b);
+}
+
+// 메뉴 글(UI.en)을 번역한 새 메뉴를 만든다. tr(글)은 번역된 글을 돌려준다
+function translateMenu(menu, tr) {
+  const one = (value, name) => {
+    if (typeof value === "string") return value ? tr(value) : "";
+    if (Array.isArray(value)) return value.map((v) => one(v, name));
+    if (typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, one(v, k)]));
+    if (name === "goOnFrom" || name === "studyAgain") { // 뒤에 단원 이름이 붙는 글
+      const front = tr(value("").trim());
+      return (names) => `${front} ${names}`;
+    }
+    const made = new Map((numbersFor(name) || []).map((args) => {
+      const source = value(...args);
+      const text = tr(source);
+      return [args.join(), sameNumbers(source, text) ? text : source];
+    }));
+    return (...args) => made.get(args.join()) || value(...args);
+  };
+  return one(menu, "");
+}
+
+// 수업에서 { ko, easy, en, vi } 묶음을 모두 찾는다
+function findFours(node, list = []) {
+  if (Array.isArray(node)) node.forEach((child) => findFours(child, list));
+  else if (typeof node === "object" && node !== null) {
+    if ("ko" in node) list.push(node);
+    else Object.values(node).forEach((child) => findFours(child, list));
+  }
+  return list;
+}
+
+// 번역할 글 목록. 수업은 한국어 원문에서, 메뉴(menuFrom)는 보통 영어에서 번역한다
+function textsToTranslate(menuFrom) {
+  const ko = new Set(findFours(lesson).flatMap((four) => four.ko).filter(Boolean));
+  const menu = new Set();
+  translateMenu(UI[menuFrom], (text) => { menu.add(text); return text; });
+  return { ko: [...ko], menu: [...menu] };
+}
+
+// 번역해 둔 글로 "other" 언어를 켤 준비를 한다. 빠진 글이 있으면 false
+function useTranslation({ code, menuFrom, ko, menu }) {
+  if (!OTHER_CODES.includes(code) || !["en", "ko"].includes(menuFrom)) return false;
+  const need = textsToTranslate(menuFrom);
+  const has = (map, text) => isObject(map) && Object.hasOwn(map, text) && typeof map[text] === "string";
+  if (!need.ko.every((t) => has(ko, t)) || !need.menu.every((t) => has(menu, t))) return false;
+  for (const four of findFours(lesson)) {
+    four.other = Array.isArray(four.ko) ? four.ko.map((t) => ko[t]) : four.ko && ko[four.ko];
+  }
+  UI.other = translateMenu(UI[menuFrom], (text) => menu[text]);
+  UI.other.draft = UI.other.autoDraft;
+  LANGS.other = {
+    name: languageName(code, code), html: code, voice: OTHER_VOICES[code] || code,
+    dir: ["ar", "he"].includes(code) ? "rtl" : "ltr"
+  };
+  return true;
+}
+
+function languageName(code, inLanguage) {
+  try {
+    return new Intl.DisplayNames([inLanguage], { type: "language" }).of(code);
+  } catch (e) {
+    return code;
+  }
+}
+
+function readTranslation() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(OTHER_KEY));
+    return isObject(saved) ? saved : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// 새로고침했거나 수업이 바뀌었을 때: 저장된 번역이 이 수업에 맞으면 쓰고, 아니면 한국어로 돌아간다
+function restoreTranslation() {
+  const saved = readTranslation();
+  if (saved && useTranslation(saved)) return;
+  delete LANGS.other;
+  if (lang === "other") lang = "ko";
+}
+
+// 크롬에 번역기를 부탁하고 글을 하나씩 번역한다
+async function translateAll(code, onProgress, isOld) {
+  const make = (sourceLanguage) => Translator.create({
+    sourceLanguage, targetLanguage: code,
+    monitor(m) {
+      m.addEventListener("downloadprogress", (e) => onProgress("download", Math.floor(e.loaded * 100)));
+    }
+  });
+  // 버튼을 누른 직후에만 내려받기가 허락되므로 번역기 두 개를 함께 부탁한다
+  const [fromKo, fromEn] = await Promise.allSettled([make("ko"), make("en")]);
+  const made = [fromKo, fromEn].filter((t) => t.status === "fulfilled").map((t) => t.value);
+  try {
+    if (!fromKo.value) throw fromKo.reason;
+    // 영어 번역기만 안 되면 메뉴도 한국어에서 번역한다
+    const menuFrom = fromEn.value ? "en" : "ko";
+    const need = textsToTranslate(menuFrom);
+    const result = { code, menuFrom, ko: {}, menu: {} };
+    const total = need.ko.length + need.menu.length;
+    let count = 0;
+    for (const [part, translator] of [["ko", fromKo.value], ["menu", fromEn.value || fromKo.value]]) {
+      for (const text of need[part]) {
+        if (isOld()) return null;
+        const space = text.endsWith(" ") ? " " : ""; // "정답: "처럼 뒤에 글이 붙는 말
+        result[part][text] = ((await translator.translate(text)).trim() || text.trim()) + space;
+        count += 1;
+        onProgress("translate", count, total);
+      }
+    }
+    return result;
+  } finally {
+    made.forEach((translator) => translator.destroy());
+  }
+}
+
+// back: 돌아갈 화면을 그리는 함수
+function showOther(back) {
+  const words = ui().otherPage;
+  let run = 0; // 화면을 떠나거나 새로 고르면 늘어난다
+  const note = el("p", { className: "reading" });
+  note.setAttribute("role", "status");
+  const progress = el("p");
+  const help = el("div", { hidden: true },
+    el("h2", {}, words.browserTitle), ...words.browser.map((text) => el("p", {}, text)));
+  const list = el("div", { className: "languages" });
+  const leave = () => {
+    run += 1;
+    back();
+  };
+
+  async function choose(code) {
+    const mine = ++run;
+    const isOld = () => run !== mine;
+    const buttons = [...list.children];
+    buttons.forEach((b) => b.setAttribute("aria-disabled", "true"));
+    help.hidden = true;
+    note.textContent = words.working;
+    try {
+      const result = await translateAll(code, (step, n, all) => {
+        if (isOld()) return;
+        progress.textContent = step === "download" ? `${words.download} ${n}%` : `${words.translate} ${n}/${all}`;
+      }, isOld);
+      if (isOld() || !result) return;
+      if (!useTranslation(result)) throw new Error("incomplete");
+      try {
+        localStorage.setItem(OTHER_KEY, JSON.stringify(result));
+      } catch (e) {
+        // 저장이 안 되면 이 창에서만 쓴다
+      }
+      lang = "other";
+      save();
+      leave();
+    } catch (e) {
+      if (isOld()) return;
+      buttons.forEach((b) => b.setAttribute("aria-disabled", "false"));
+      progress.textContent = "";
+      note.textContent = words.failed;
+      help.hidden = false;
+    }
+  }
+
+  async function findLanguages() {
+    const mine = run;
+    if (!("Translator" in self)) {
+      note.textContent = words.none;
+      help.hidden = false;
+      return;
+    }
+    note.textContent = words.finding;
+    // 기능은 있어도 대답이 없는 브라우저가 있어, 8초가 지나면 안 되는 것으로 본다
+    const tooLate = new Promise((resolve) => { setTimeout(resolve, 8000, "unavailable"); });
+    const can = async (sourceLanguage, targetLanguage) => {
+      try {
+        const state = await Promise.race([
+          Translator.availability({ sourceLanguage, targetLanguage }),
+          tooLate
+        ]);
+        return ["available", "downloadable", "downloading"].includes(state);
+      } catch (e) {
+        return false;
+      }
+    };
+    const checked = await Promise.all(OTHER_CODES.map(async (code) =>
+      (await can("ko", code)) && (await can("en", code))));
+    if (run !== mine) return;
+    const codes = OTHER_CODES.filter((_, i) => checked[i]);
+    if (!codes.length) {
+      note.textContent = words.none;
+      help.hidden = false;
+      return;
+    }
+    note.textContent = words.pick;
+    list.append(...codes.map((code) => {
+      const b = button(languageName(code, code), () => {
+        if (b.getAttribute("aria-disabled") !== "true") choose(code);
+      });
+      b.lang = code;
+      return b;
+    }));
+  }
+
+  show(ui().otherLanguage, [],
+    el("p", { className: "key" }, words.warning),
+    note, progress, list, help,
+    el("div", { className: "buttons" }, button(ui().back, leave)));
+  document.getElementById("tools").hidden = true;
+  findLanguages();
 }
 
 // ==================================================================
@@ -1947,7 +2260,7 @@ function toLesson(d) {
 function lessonHash(l) {
   let a = 5381;
   let b = 52711;
-  for (const ch of JSON.stringify(l)) {
+  for (const ch of JSON.stringify(l, (key, value) => (key === "other" ? undefined : value))) { // 자동 번역은 뺀다
     a = (Math.imul(a, 33) ^ ch.codePointAt(0)) >>> 0;
     b = (Math.imul(b, 31) + ch.codePointAt(0)) >>> 0;
   }
@@ -1980,6 +2293,7 @@ function writeSavedLesson(active, l) {
 function switchLesson(next) {
   save();
   lesson = next;
+  restoreTranslation();
   resetProgress();
   load(false);
   save();
@@ -2248,6 +2562,7 @@ function showTeacher() {
 
 const savedLesson = readSavedLesson();
 if (savedLesson && savedLesson.active) lesson = savedLesson.lesson;
+restoreTranslation();
 load();
 save(); // 저장이 되는 브라우저인지도 함께 확인한다
 if (started) showResume();
