@@ -38,7 +38,11 @@ main { min-width: 0; grid-column: 1; grid-row: 1; }
 #player { overflow: hidden; border-radius: 6px; background: var(--navy); color: var(--cream); }
 .slide { display: block; width: 100%; height: 100%; background: var(--navy); }
 .slide text { fill: var(--cream); font-weight: 700; text-anchor: middle; }
-#slide { aspect-ratio: 16 / 9; width: 100%; max-height: calc(100vh - 15rem); }
+video { display: block; width: 100%; height: 100%; object-fit: contain; }
+#slide > * { position: absolute; inset: 0; }
+#slide #start { inset: 50% auto auto 50%; transform: translate(-50%, -50%); padding: 0.7rem 1.8rem; border: 3px solid var(--navy); background: var(--yellow); color: var(--navy); font-size: 1.5rem; white-space: nowrap; }
+#slide #broken { display: grid; place-items: center; margin: 0; padding: 1rem; background: var(--navy); color: var(--cream); font-size: 1.3rem; font-weight: 700; text-align: center; }
+#slide { position: relative; aspect-ratio: 16 / 9; width: 100%; max-height: calc(100vh - 15rem); }
 #track { height: 10px; border-block: 2px solid var(--cream); }
 #track div { height: 100%; background: var(--yellow); }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; }
@@ -58,7 +62,7 @@ main { min-width: 0; grid-column: 1; grid-row: 1; }
 #caption .tr { font-weight: 400; }
 #caption.size3 .tr { font-size: 0.75em; }
 #caption [role="status"] { font-size: 1rem; }
-.with-ai #slide { aspect-ratio: 4 / 3; }
+.with-ai.bigger #slide { aspect-ratio: 4 / 3; }
 #room:fullscreen { align-content: start; overflow: auto; }
 #room:fullscreen #slide { max-height: calc(100vh - 12rem); }
 
@@ -105,8 +109,9 @@ button.wrong { min-height: 36px; padding: 0 0.3rem; border: 0; background: none;
 /* 끝난 뒤 */
 #after { max-width: 48rem; padding-bottom: 1rem; }
 #after h2 { margin-bottom: 0.5rem; font-size: 1.6rem; }
-#after .slide { width: auto; max-width: 100%; height: 34vh; border-radius: 6px; margin-bottom: 0.75rem; }
-.bigger #after .slide { height: 46vh; }
+.stage { position: relative; aspect-ratio: 16 / 9; max-width: 100%; height: 34vh; margin-bottom: 0.75rem; overflow: hidden; border-radius: 6px; }
+.stage .slide { position: absolute; inset: 0; }
+.bigger .stage { height: 46vh; }
 #after .line { font-size: 1.3rem; font-weight: 700; }
 #after .ai { margin-bottom: 0.75rem; }
 .choices { display: grid; gap: 0.6rem; margin: 1rem 0; }
@@ -136,7 +141,7 @@ textarea { display: block; width: 100%; margin: 0.25rem 0 0.9rem; padding: 0.6re
   #ai-on { top: auto; bottom: 1rem; }
   #help { min-height: 0; overflow: visible; }
   header { padding: 0.3rem 0.6rem; }
-  .with-ai #slide { aspect-ratio: 16 / 9; }
+  .with-ai.bigger #slide { aspect-ratio: 16 / 9; }
   .bar { gap: 0.2rem; padding: 0.35rem 0.25rem; }
   .bar button { flex: 1 1 auto; padding: 0.2rem 0.1rem; white-space: nowrap; }
   .bar button.main { min-width: 0; }
@@ -151,7 +156,7 @@ textarea { display: block; width: 100%; margin: 0.25rem 0 0.9rem; padding: 0.6re
 @media (prefers-reduced-motion: reduce) { #ai { animation: none; } }
 /* 200% 확대처럼 높이가 낮은 화면 */
 @media (max-height: 520px) {
-  #slide, #room:fullscreen #slide { max-height: 8rem; }
+  #slide, #room:fullscreen #slide { max-height: max(8rem, calc(100vh - 12rem)); }
   #ai { height: calc(100vh - 0.75rem); }
   #room.with-ai { grid-template-columns: minmax(0, 1fr) 15rem; }
 }

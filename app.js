@@ -1,5 +1,6 @@
 "use strict";
 // 온라인 강의실에 붙는 "옆자리 AI". 꺼져 있으면 평범한 강의만 나오고, 켜면 오른쪽 창에서 미리 분석해 둔 도움말을 준다.
+// 강의 소리는 영상(lecture.mp4)에서만, 브라우저 음성은 AI 설명에만 나온다. 둘은 동시에 나오지 않는다.
 // 순서: 강의 듣기 → 끝난 뒤. 강의와 도움말 내용은 lecture.js에 있다.
 // 인터넷으로 보내는 것은 없다. 고른 도움, 들은 위치, 막혔던 곳은 이 브라우저에만 저장한다.
 
@@ -52,7 +53,7 @@ const button = (words, onclick, props = {}) => el("button", { type: "button", on
 /* ---------- 소리: 한 번에 하나만 ---------- */
 
 const synth = window.speechSynthesis;
-const VOICES = { lecture: 1, ai: 1.25, record: 0.6 }; // 음높이
+const PITCH = 1.25; // AI 목소리는 높게
 const SPEEDS = [["느리게", 0.75], ["보통", 1], ["빠르게", 1.3]];
 let turn = 0; // 새로 읽거나 멈출 때마다 바뀐다. 예전 소리는 뒤를 이어 가지 못한다
 let timer = 0;
@@ -65,27 +66,109 @@ const korean = () => {
   const list = synth ? synth.getVoices().filter((v) => /^ko([-_]|$)/i.test(v.lang)) : [];
   return list.find((v) => v.localService) || list[0];
 };
+// 영상과 AI 음성을 모두 멈춘다. 새 소리는 늘 이것을 부른 다음에 시작한다
 function hush() {
   turn += 1;
   speaking = false;
   clearTimeout(timer);
+  stopVideo();
   if (synth) synth.cancel();
 }
 
-// parts: [목소리, 글] 묶음을 차례로 읽고 done을 부른다
+/* ---------- 강의 영상 ---------- */
+
+const video = el("video", { id: "video", preload: "metadata", playsInline: true, "webkit-playsinline": "", tabIndex: -1, "aria-label": "강의 영상" });
+let rolling = false; // 지금 영상이 나와야 하는가
+let begun = false; // [강의 시작]을 눌렀는가
+let broken = false; // 영상을 불러오지 못했다
+let clip = null; // 다시 보기에서 한 문장만 들려줄 때 { end, done }
+const SLACK = 0.03; // 영상 시간이 아주 조금 모자라게 읽혀도 같은 시간으로 본다
+function seek(time) { video.currentTime = time; }
+function stopVideo() {
+  rolling = false;
+  clip = null;
+  video.pause();
+}
+function roll() {
+  rolling = true;
+  begun = true;
+  video.playbackRate = SPEEDS[state.speed][1];
+  video.play().catch((e) => { if (rolling && e.name === "NotAllowedError") pause(); });
+}
+const timeOf = (n) => LECTURE[n - 1].time;
+const sentenceAt = (time) => Math.max(0, LECTURE.findLastIndex((l) => l.time[0] <= time + SLACK));
+// 지금 영상에 보이는 그림. 그림은 다음 문장보다 조금 먼저 바뀐다
+const sceneNow = () => SCENES.findLast(([from]) => from <= video.currentTime + SLACK)[1];
+const heard = () => Boolean(line().recordAt) && video.currentTime + SLACK >= line().recordAt;
+
+// 영상이 나오는 동안 시간을 보고 자막을 맞추고, 설명할 곳에서 멈춘다
+let seen = "";
+function tick() {
+  if (!rolling) return;
+  const now = video.currentTime;
+  if (clip) {
+    if (now < clip.end && !video.ended) return;
+    const { done } = clip;
+    stopVideo();
+    return done();
+  }
+  drawBar();
+  const [, end] = line().time;
+  if (use("screen") && line().screen && told !== number() && now >= end) {
+    if (now > end + 0.4) seek(end); // 늦게 알아챘으면 문장 끝으로 돌아가 멈춘다
+    phase = "screen";
+    return run();
+  }
+  if (video.ended) return finish();
+  const at = sentenceAt(now);
+  if (at !== state.at) {
+    state.at = at;
+    if (state.on && open && Date.now() - touched > 8000) openHelps(false);
+    save();
+  }
+  const key = [at, sceneNow(), heard()].join();
+  if (key === seen) return;
+  seen = key;
+  if (help && slideOf(help) !== sceneNow()) fold(); // 다음 화면으로 넘어가면 접는다
+  draw();
+}
+setInterval(tick, 40);
+for (const name of ["timeupdate", "ended"]) video.addEventListener(name, tick);
+// 이어폰 버튼이나 전화처럼 웹 밖에서 틀거나 멈췄을 때도 소리가 겹치거나 화면이 어긋나지 않게 한다
+video.addEventListener("play", () => { if (!rolling) video.pause(); });
+video.addEventListener("pause", () => {
+  if (!rolling || !video.paused || video.ended) return;
+  if (playing) pause();
+  else hush();
+});
+video.addEventListener("error", () => {
+  broken = true;
+  const then = clip && clip.done;
+  if (playing || comeBack) pause();
+  else draw();
+  if (then) then();
+});
+
+// parts를 차례로 들려주고 done을 부른다. ["ai", 글]은 AI 음성, ["video", n]은 영상의 n번째 문장
 function say(parts, done = () => {}) {
   hush();
   const mine = turn;
   const later = (f, ms) => { clearTimeout(timer); timer = setTimeout(() => { if (mine === turn) f(); }, ms); };
   const rate = SPEEDS[state.speed][1];
   // 브라우저 회사의 인터넷 음성은 긴 글을 읽다가 끊길 수 있어서 짧게 나눈다
-  const list = parts.flatMap(([voice, text]) => (korean() && !korean().localService ? text.match(/.{1,45}(?=\s|$)/g).map((s) => [voice, s.trim()]) : [[voice, text]]));
+  const list = parts.flatMap(([voice, text]) => (voice === "ai" && korean() && !korean().localService ? text.match(/.{1,45}(?=\s|$)/g).map((s) => [voice, s.trim()]) : [[voice, text]]));
   const next = () => {
     if (mine !== turn) return;
     if (!list.length) { speaking = false; clearTimeout(timer); done(); return; }
     const [voice, text] = list.shift();
     let over = false;
     const end = () => { if (!over && mine === turn) { over = true; next(); } };
+    if (voice === "video") {
+      if (broken) return end();
+      seek(timeOf(text)[0]);
+      clip = { end: timeOf(text)[1], done: () => later(end, 200) };
+      return roll();
+    }
     const byTimer = (why) => {
       if (over || mine !== turn) return;
       onNoVoice(why);
@@ -93,7 +176,7 @@ function say(parts, done = () => {}) {
     };
     if (!synth || !window.SpeechSynthesisUtterance || !korean()) return byTimer("이 브라우저에 한국어 음성이 없어요.");
     speech = new SpeechSynthesisUtterance(text);
-    Object.assign(speech, { voice: korean(), lang: "ko-KR", rate, pitch: VOICES[voice], onend: end, onerror: () => byTimer("음성을 재생하지 못했어요.") });
+    Object.assign(speech, { voice: korean(), lang: "ko-KR", rate, pitch: PITCH, onend: end, onerror: () => byTimer("음성을 재생하지 못했어요.") });
     synth.speak(speech);
     // 끝났다는 신호가 오지 않는 브라우저가 있어서, 소리가 멎었는지 살펴본다
     const watch = () => (synth.speaking || synth.pending ? later(watch, 1000) : end());
@@ -108,6 +191,7 @@ function say(parts, done = () => {}) {
 /* ---------- 화면 바꾸기 ---------- */
 
 function show(id) {
+  if (id === "lecture") $("slide").prepend(video);
   for (const name of ["lecture", "after"]) $(name).hidden = name !== id;
   $("room").classList.toggle("ended", id !== "lecture");
   $("ai-buttons").hidden = $("help").hidden = id !== "lecture";
@@ -180,7 +264,7 @@ function turnOn() {
 // AI가 말하던 중이면 바로 멈추고 강의로 돌아간다. 강의 소리가 나오던 중이면 끊지 않는다
 function turnOff() {
   if (!state.on) return;
-  const aiTalking = !playing || phase === "screen";
+  const aiTalking = speaking;
   const on = going();
   const focused = $("ai").contains(document.activeElement);
   state.on = false;
@@ -202,7 +286,7 @@ function pressHelp(i, aloud) {
   if (!state.screen) { // 화면 설명을 껐으면 지난 설명에서도 빼고, 읽던 중이면 멈춘다
     past = past.filter((h) => h.kind !== "screen");
     if (help && help.kind === "screen") {
-      const talking = !playing || phase === "screen";
+      const talking = speaking;
       const on = going();
       help = null;
       if (talking) pause();
@@ -213,9 +297,14 @@ function pressHelp(i, aloud) {
   else draw();
   if (aloud) announce(`${HELPS[i].name}, ${i === 3 ? ["끔", "영어", "베트남어"][state.lang] : HELPS[i].now()}`);
 }
+// 말하던 문장의 처음으로 돌아가게 해 둔다. 문장이 다 끝난 뒤였으면 그 자리에서 이어 간다
+function rewind() {
+  if (backTo === null && video.currentTime < line().time[1]) backTo = line().time[0];
+}
 // 강의를 잠깐 멈추고 알린 뒤, 듣던 중이었으면 그 문장부터 이어 간다
 function announce(text) {
   comeBack = going();
+  if (comeBack) rewind();
   hush();
   playing = false;
   say([["ai", text]], () => { if (comeBack) run(); else draw(); });
@@ -225,7 +314,9 @@ const KEY_GUIDE = "알트와 A는 옆자리 AI 켜고 끄기, 숫자 1은 화면
 
 /* ---------- 강의 듣기 ---------- */
 
-let phase = "line"; // 한 문장의 순서: line(강의) → record(손님 녹음) → screen(화면 설명) → gap(문장 사이)
+let phase = "line"; // line(강의 영상) 또는 screen(영상을 멈추고 화면 설명)
+let backTo = null; // 다음에 영상을 틀 때 돌아갈 시간(초). null이면 멈춘 자리부터
+let told = 0; // 화면 설명을 방금 마친 문장. 이어 갈 때 또 설명하지 않는다
 let playing = false; // 강의가 나아가는 중
 let comeBack = false; // AI 말이 끝나면 강의로 돌아간다
 let help = null; // 지금 보이는 AI 도움말 { kind, n }
@@ -235,37 +326,40 @@ function fold() {
   help = null;
 }
 function openHelp(kind, n) {
-  const same = (h) => h.kind === kind && h.n === n;
+  const same = (h) => h.kind === kind && h.n === n && (kind !== "look" || h.scene === sceneNow());
   if (help && !same(help)) fold();
   past = past.filter((h) => !same(h));
-  help = { kind, n };
+  help = { kind, n, scene: sceneNow() };
 }
 const line = () => LECTURE[state.at];
 const number = () => state.at + 1;
 
 function run() {
   hush();
+  if (broken) return pause();
   playing = true;
   comeBack = false;
   if ($("note").textContent.startsWith("지난번")) $("note").textContent = "";
-  const go = (to) => () => { phase = to; run(); };
-  if (phase === "record" && !line().record) phase = "screen";
-  if (phase === "screen" && !(use("screen") && line().screen)) phase = "gap";
-  if (phase === "line" && help && LECTURE[help.n - 1].slide !== line().slide) fold(); // 다음 화면으로 넘어가면 접는다
-  if (phase === "screen") openHelp("screen", number());
-  draw();
-  if (phase === "line") say([["lecture", line().line[0]]], go("record"));
-  else if (phase === "record") say([["record", line().record[0]]], () => { timer = setTimeout(go("screen"), use("sound") ? 1500 : 0); });
-  else if (phase === "screen") say([["ai", `화면 설명. ${line().screen[0]}`]], go("gap"));
-  else timer = setTimeout(nextLine, 600);
-}
-function nextLine() {
-  if (number() === LECTURE.length) return finish();
-  state.at += 1;
-  phase = "line";
-  if (state.on && open && Date.now() - touched > 8000) openHelps(false);
-  save();
-  run();
+  if (backTo !== null) {
+    seek(backTo);
+    backTo = null;
+    told = 0;
+    phase = "line";
+  }
+  if (phase === "screen" && !(use("screen") && line().screen)) phase = "line";
+  if (phase === "line") {
+    roll();
+    draw();
+  } else {
+    openHelp("screen", number());
+    draw();
+    say([["ai", `화면 설명. ${line().screen[0]}`]], () => {
+      told = number();
+      phase = "line";
+      draw();
+      timer = setTimeout(run, 300);
+    });
+  }
 }
 function pause() {
   hush();
@@ -288,6 +382,8 @@ function goBack() {
   fold();
   state.at = Math.max(0, state.at - 1);
   phase = "line";
+  backTo = line().time[0];
+  seek(backTo);
   save();
   if (on) run();
   else draw();
@@ -297,7 +393,9 @@ function goBack() {
 function readHelp(kind, n) {
   if (folded) foldAi(false);
   comeBack = going();
-  if (phase === "screen" && kind === "screen") phase = "gap"; // 같은 설명을 두 번 읽지 않는다
+  if (kind !== "screen") backTo = timeOf(number())[0];
+  else if (phase === "screen" && n === number()) { phase = "line"; told = n; } // 같은 설명을 두 번 읽지 않는다
+  else if (comeBack) rewind();
   hush();
   playing = false;
   openHelp(kind, n);
@@ -307,11 +405,11 @@ function readHelp(kind, n) {
   });
   draw();
 }
-const wordsFor = (kind, n) => (kind === "look" ? SCREENS[LECTURE[n - 1].slide] : LECTURE[n - 1][kind]);
-const helpWords = () => wordsFor(help.kind, help.n);
+const slideOf = ({ kind, n, scene }) => (kind === "look" ? scene : LECTURE[n - 1].slide);
+const wordsFor = (item) => (item.kind === "look" ? SCREENS[item.scene] : LECTURE[item.n - 1][item.kind]);
+const helpWords = () => wordsFor(help);
 // 지금 화면이 뭐예요? 설명한 뒤 멈춘 문장의 처음부터 이어 간다. 막혔던 곳에는 넣지 않는다
 function look() {
-  phase = "line";
   readHelp("look", number());
 }
 function easy() {
@@ -319,7 +417,7 @@ function easy() {
   readHelp("easy", number());
 }
 function skipAi() {
-  if (playing && phase === "screen") { phase = "gap"; run(); }
+  if (playing && phase === "screen") { told = number(); phase = "line"; run(); }
   else if (!playing && comeBack) run();
   else if (!playing && speaking) pause();
 }
@@ -333,6 +431,7 @@ function finish() {
   help = null;
   past = [];
   phase = "line";
+  backTo = null;
   state.ended = true;
   save();
   drawEnd();
@@ -356,9 +455,7 @@ function slide(kind, big, playingRecord = false, aspect = 1.6) {
   const add = (tag, props) => svg.append(make(tag, props));
   const text = (x, y, size, words) => svg.append(make("text", { x, y, "font-size": size }, words));
   const headline = big && big <= 1 ? 31 : 36;
-  const side = big ? 42 : 68; // 오른쪽 아래 교수 그림 자리. 글자는 이 왼쪽에만 쓴다
-  const room = w - side;
-  const c = room / 2;
+  const c = w / 2;
   if (kind === "title") {
     text(c, h / 2 - 8, headline, "매출과");
     text(c, h / 2 + 36, headline, "남는 돈의 차이");
@@ -374,8 +471,8 @@ function slide(kind, big, playingRecord = false, aspect = 1.6) {
       text(x, h - 9, 20, month);
     });
   } else if (kind === "table") {
-    const left = room - (big ? 236 : 258);
-    const wide = room - left - 6;
+    const wide = big ? 230 : 252;
+    const left = w - wide - (big ? 20 : 74);
     const tall = big ? 56 : 66;
     const top = h / 2 - tall + 16;
     text(left + wide / 2, top - 16, 22, "재료비");
@@ -400,17 +497,6 @@ function slide(kind, big, playingRecord = false, aspect = 1.6) {
     });
     if (!big) for (const x of [-102, 33]) text(c + x, h / 2 + 10, 29, "·");
   }
-  // 가상의 교수 그림 (실제 인물이 아니다)
-  const s = big ? 0.45 : 0.72;
-  const teacher = make("g", { transform: `translate(${w - 84 * s - 4} ${h - 84 * s - 4}) scale(${s})` });
-  const part = (tag, props) => teacher.append(make(tag, props));
-  part("rect", { width: 84, height: 84, rx: 6, fill: "#0B5563" });
-  part("path", { d: "M12 84v-8q0 -18 18 -18h24q18 0 18 18v8z", fill: "#FFD23F" });
-  part("path", { d: "M33 58l9 11l9 -11z", fill: "#F7F4EC" });
-  part("circle", { cx: 42, cy: 36, r: 18, fill: "#F7F4EC" });
-  part("path", { d: "M23 36q-2 -24 19 -24t19 24q-5 -11 -19 -11t-19 11z", fill: "#15292E" });
-  part("path", { d: "M29 37a6 6 0 1 0 11 0a6 6 0 1 0 -11 0M44 37a6 6 0 1 0 11 0a6 6 0 1 0 -11 0M40 37h4M37 48q5 3 10 0", fill: "none", stroke: "#15292E", "stroke-width": 2 });
-  svg.append(teacher);
   return svg;
 }
 
@@ -428,8 +514,9 @@ function mark(n, explained, status) {
 }
 const translation = (words, className) => el("p", { className, lang: LANGS[lang()], textContent: words[lang()] });
 // AI 도움말 하나. 끝난 뒤 다시 보기에서도 쓴다
-function aiBox(kind, n, buttons, status) {
-  const words = wordsFor(kind, n);
+function aiBox(item, buttons, status) {
+  const { kind, n } = item;
+  const words = wordsFor(item);
   return [
     el("p", { className: "what" }, ...both(t(`${kind}Help`, n))),
     el("p", { className: "say", textContent: words[0] }),
@@ -439,9 +526,10 @@ function aiBox(kind, n, buttons, status) {
     status,
   ];
 }
-function drawPast({ kind, n }) {
+function drawPast(item) {
+  const { kind, n } = item;
   const status = el("p", { role: "status" });
-  const words = wordsFor(kind, n);
+  const words = wordsFor(item);
   return el("div", { className: "old" }, el("p", {}, ...both(t(`${kind}Help`, n))), el("p", { textContent: words[0] }),
     ...(lang() ? [translation(words, "tr")] : []), mark(n, true, status), status);
 }
@@ -451,27 +539,38 @@ function drawChat(reading) {
   $("help").replaceChildren(
     ...(help || past.length ? [] : [el("p", { className: "hint", textContent: "강의가 막히면 [쉽게]를 누르세요. AI 설명이 여기에 나와요." })]),
     ...(past.length ? [el("details", {}, el("summary", {}, ...both(t("past", past.length))), ...past.map(drawPast))] : []),
-    ...(help ? [el("div", { className: "ai" }, ...aiBox(kind, n, [
+    ...(help ? [el("div", { className: "ai" }, ...aiBox(help, [
       ...(reading ? [button(t("skipAi"), skipAi)] : []),
       button(t("again"), () => readHelp(kind, n)),
       ...(kind !== "screen" ? [button(t("resume"), run)] : []),
     ], el("p", { role: "status" })))] : []));
 }
 
+// 진행 막대는 영상 시간만큼 찬다
+function drawBar() {
+  const percent = video.duration ? (video.currentTime / video.duration) * 100 : 0;
+  $("track").setAttribute("aria-valuenow", Math.round(percent));
+  $("track").setAttribute("aria-valuetext", `${number()} / ${LECTURE.length} 문장`);
+  $("track").firstChild.style.width = `${percent}%`;
+}
 let drawnHelp = "";
 let drawnCaption = "";
 function draw() {
   const now = line();
-  $("track").setAttribute("aria-valuenow", number());
-  $("track").firstChild.style.width = `${(number() / LECTURE.length) * 100}%`;
+  drawBar();
   $("progress").textContent = `${number()} / ${LECTURE.length} 문장`;
   $("speed").textContent = `속도 ${SPEEDS[state.speed][0]}`;
   $("play").replaceChildren(el("span", { className: going() ? "icon stop" : "icon" }), going() ? "멈춤" : "재생");
+  $("play").disabled = broken;
+  $("play").classList.toggle("main", begun);
+  if ($("start").contains(document.activeElement) && (begun || broken)) $("play").focus();
+  $("start").hidden = begun || broken;
+  $("broken").hidden = !broken;
   $("smaller").disabled = state.size === 1;
   $("larger").disabled = state.size === 3;
   $("full").textContent = document.fullscreenElement ? "전체화면 끄기" : "전체화면";
   const reading = Boolean(help) && help.kind === "screen" && playing && phase === "screen";
-  const helpKey = [state.on, help && help.kind + help.n, past.length, lang(), reading].join();
+  const helpKey = [state.on, help && help.kind + help.n + help.scene, past.length, lang(), reading].join();
   if (helpKey !== drawnHelp) {
     const focused = $("help").contains(document.activeElement);
     drawnHelp = helpKey;
@@ -482,7 +581,7 @@ function draw() {
     if (help && open && $("help").scrollHeight > $("help").clientHeight + 1) openHelps(false);
   }
 
-  const sound = use("sound") && now.record && ["record", "screen", "gap"].includes(phase);
+  const sound = use("sound") && heard();
   const captionKey = [state.at, lang(), sound].join();
   if (captionKey !== drawnCaption) {
     drawnCaption = captionKey;
@@ -498,8 +597,8 @@ function draw() {
   $("caption").className = `size${state.on ? state.size : 1}`;
   fit();
 }
-// 슬라이드 크기를 맞춰 그리고, 자막이 화면 밖이나 (휴대폰에서) 옆자리 AI 창 뒤로 가지 않게 한다.
-// 평소에는 긴 자막에 맞춰 슬라이드를 줄인다. 크게 보기에서는 슬라이드를 줄이지 않고, 넘치는 자막은 자막 칸 안에서 민다
+// 영상 크기를 맞추고 (크게 보기에서는 영상 위에 큰 판서를 그리고), 자막이 화면 밖이나 (휴대폰에서) 옆자리 AI 창 뒤로 가지 않게 한다.
+// 평소에는 긴 자막에 맞춰 영상을 줄인다. 크게 보기에서는 슬라이드를 줄이지 않고, 넘치는 자막은 자막 칸 안에서 민다
 let lowered = false;
 function fit() {
   if ($("lecture").hidden) return;
@@ -510,7 +609,7 @@ function fit() {
   const bottom = sheet ? $("ai").offsetTop : window.innerHeight; // 올라오는 중이어도 다 올라온 자리로 센다
   const over = () => top(caption) + caption.offsetHeight - bottom;
   box.style.height = box.style.maxHeight = caption.style.maxHeight = "";
-  let frame = 0; // 0이면 보통 그림, 1이면 큰 그림, 더 크면 그림 틀의 너비
+  let frame = 1; // 1이면 좁은 화면의 큰 그림, 더 크면 그림 틀의 너비
   if (use("big")) {
     const [wide, tall] = [box.offsetWidth, box.offsetHeight];
     const small = wide < 500;
@@ -520,12 +619,10 @@ function fit() {
     frame = small ? 1 : wide / (1.3 * Math.min(wide / 520, tall / 292));
     const room = bottom - (top(caption) - top($("player")));
     if (caption.offsetHeight > room) caption.style.maxHeight = `${Math.max(90, room)}px`;
-  } else {
-    if (over() > 0) box.style.height = `${Math.max(120, box.offsetHeight - over())}px`;
-    if (box.offsetHeight < 190) frame = 1; // 자리가 작으면 글자가 작아지지 않게 큰 그림으로 그린다
-  }
+  } else if (over() > 0) box.style.height = `${Math.max(Math.min(160, box.offsetHeight), box.offsetHeight - over())}px`;
   caption.tabIndex = caption.scrollHeight > caption.clientHeight + 1 ? 0 : -1; // 밀어야 할 때는 키보드로도 민다
-  box.replaceChildren(slide(line().slide, frame, phase === "record" && playing, box.offsetWidth / box.offsetHeight));
+  $("board").hidden = !use("big"); // 영상은 판서 뒤에서 계속 나온다
+  $("board").replaceChildren(...(use("big") ? [slide(sceneNow(), frame, heard() && rolling && video.currentTime < line().time[1], box.offsetWidth / box.offsetHeight)] : []));
   if (playing && over() > 0) {
     window.scrollTo(0, Math.min(over(), top(use("big") ? $("player") : caption)));
     lowered = true;
@@ -578,6 +675,7 @@ function openAsk(n, then) {
 // 강의를 멈추고 창을 연 뒤, 듣던 중이었으면 닫을 때 이어 간다
 function holdLecture() {
   const on = going();
+  if (on) rewind();
   pause();
   return () => { if (on) run(); else draw(); };
 }
@@ -630,6 +728,7 @@ function restart() {
   state.at = 0;
   state.ended = false;
   phase = "line";
+  backTo = 0;
   save();
   show("lecture");
   run();
@@ -649,11 +748,10 @@ function startReview() {
   };
   next();
 }
-const spoken = (n) => {
-  const { line: words, record } = LECTURE[n - 1];
-  return [["lecture", words[0]], ...(record ? [["record", record[0]]] : [])];
-};
-const original = (n) => [slide(LECTURE[n - 1].slide, use("big")), para(LECTURE[n - 1].line, "line"),
+const spoken = (n) => [["video", n]];
+// 다시 보기에서도 같은 영상을 옮겨 와 보여준다. 크게 보기면 큰 판서로 덮는다
+const stage = (n) => el("div", { className: "stage" }, video, ...(use("big") ? [slide(LECTURE[n - 1].slide, 1, false, 16 / 9)] : []));
+const original = (n) => [stage(n), para(LECTURE[n - 1].line, "line"),
   ...(use("sound") && LECTURE[n - 1].record ? [para(LANGS.map((_, i) => `[${TEXT.soundHelp[i]}] "${LECTURE[n - 1].record[i]}"`))] : []),
   ...(lang() ? [el("p", { textContent: "번역 검토 전" })] : [])];
 
@@ -663,7 +761,7 @@ function reviewLine(n, next) {
 }
 function reviewHelp(n, next) {
   const kinds = LECTURE[n - 1].screen ? ["easy", "screen"] : ["easy"];
-  page(t("reviewTitle", n), () => [para(LECTURE[n - 1].line, "line"), ...kinds.map((kind) => el("section", { className: "ai" }, ...aiBox(kind, n, [], el("p", { role: "status" }))))],
+  page(t("reviewTitle", n), () => [para(LECTURE[n - 1].line, "line"), ...kinds.map((kind) => el("section", { className: "ai" }, ...aiBox({ kind, n }, [], el("p", { role: "status" }))))],
     kinds.map((kind) => ["ai", (kind === "screen" ? "화면 설명. " : "") + LECTURE[n - 1][kind][0]]), [
       ["gotIt", () => { state.stuck = state.stuck.filter((x) => x !== n); save(); next(); }, true],
       ["stillHard", () => openAsk(n, next)], ["stop", drawDone]]);
@@ -692,7 +790,7 @@ function answer(q, k, next) {
 }
 function hearPart(q, next) {
   const { screen } = LECTURE[q.again - 1];
-  page(t("hearPart"), () => [...original(q.again), ...(screen ? [el("section", { className: "ai" }, ...aiBox("screen", q.again, [], el("p", { role: "status" })))] : [])],
+  page(t("hearPart"), () => [...original(q.again), ...(screen ? [el("section", { className: "ai" }, ...aiBox({ kind: "screen", n: q.again }, [], el("p", { role: "status" })))] : [])],
     [...spoken(q.again), ...(screen ? [["ai", `화면 설명. ${screen[0]}`]] : [])], [["next", next, true], ["stop", drawDone]]);
 }
 
@@ -700,7 +798,7 @@ function hearPart(q, next) {
 
 $("ai-on").onclick = turnOn;
 $("ai-off").onclick = turnOff;
-$("play").onclick = toggle;
+$("play").onclick = $("start").onclick = toggle;
 $("prev").onclick = goBack;
 $("easy").onclick = easy;
 $("ask").onclick = ask;
@@ -709,7 +807,7 @@ $("change").onclick = () => openHelps(!open);
 $("fold").onclick = () => foldAi(!folded);
 $("smaller").onclick = () => resize(-1);
 $("larger").onclick = () => resize(1);
-$("speed").onclick = () => { state.speed = (state.speed + 1) % 3; save(); draw(); }; // 다음 문장부터 바뀐다
+$("speed").onclick = () => { state.speed = (state.speed + 1) % 3; video.playbackRate = SPEEDS[state.speed][1]; save(); draw(); };
 $("full").hidden = !document.fullscreenEnabled; // 아이폰처럼 안 되는 기기에서는 숨긴다
 $("full").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : $("room").requestFullscreen()).catch(() => {});
 document.addEventListener("fullscreenchange", draw);
@@ -747,13 +845,18 @@ document.addEventListener("keydown", (e) => {
 /* ---------- 시작 ---------- */
 
 onNoVoice = (why) => {
-  $("note").textContent = `${why} 글로 보여 드리고, 시간에 맞춰 다음으로 넘어가요.${state.on && !state.sound ? " 손님 녹음은 소리 자막을 켜면 글로 나와요." : ""}`;
+  $("note").textContent = `${why} AI 설명은 글로 보여 드려요.`;
 };
 window.addEventListener("pagehide", hush);
 window.addEventListener("resize", fit);
 if (synth) { synth.cancel(); synth.getVoices(); }
+$("slide").prepend(video);
+video.src = VIDEO;
+video.defaultPlaybackRate = SPEEDS[state.speed][1];
+if (state.at && !state.ended) seek(line().time[0]);
 drawHelps();
 draw();
+video.addEventListener("loadedmetadata", drawBar);
 if (state.ended) drawEnd();
 else if (state.at) $("note").textContent = `지난번에 듣던 ${number()}번째 문장부터 이어서 들을 수 있어요.`;
 started = true;

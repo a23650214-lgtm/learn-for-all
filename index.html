@@ -63,8 +63,12 @@
       <div id="lecture">
         <p id="note" role="status"></p>
         <div id="player">
-          <div id="slide"></div>
-          <div id="track" role="progressbar" aria-label="들은 만큼" aria-valuemin="0" aria-valuemax="14"><div></div></div>
+          <div id="slide">
+            <div id="board" hidden></div>
+            <button type="button" id="start" class="main">강의 시작</button>
+            <p id="broken" role="alert" hidden>영상을 불러오지 못했어요. 새로고침해 주세요.</p>
+          </div>
+          <div id="track" role="progressbar" aria-label="들은 만큼" aria-valuemin="0" aria-valuemax="100"><div></div></div>
           <div class="bar">
             <button type="button" id="play" class="main"></button>
             <button type="button" id="prev">앞 문장</button>
@@ -80,7 +84,7 @@
   </div>
 </div>
 
-<footer>AI가 미리 분석한 예시 강의로 보여주는 시범 웹입니다. 강의 내용은 가상입니다.</footer>
+<footer>AI가 미리 분석한 예시 강의로 보여주는 시범 웹입니다. 강의 내용은 가상입니다. 강의 속 교수와 목소리는 AI로 만든 가상 인물입니다.</footer>
 
 <dialog id="ask-box" aria-labelledby="ask-title"></dialog>
 
