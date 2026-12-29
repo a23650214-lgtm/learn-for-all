@@ -54,6 +54,15 @@ const LECTURE = [
     easy: ["이제 이해했는지 묻는 말이에요.", "This is asking whether you understand now.", "Câu này hỏi bạn đã hiểu chưa."] },
 ];
 
+// [지금 화면이 뭐예요?]에서 들려주는 화면 설명
+const SCREENS = {
+  title: ["제목 화면이에요. \"매출과 남는 돈의 차이\"라고 적혀 있어요.", "This is the title screen. It says \"The difference between sales and the money left over\".", "Đây là màn hình tiêu đề. Trên đó ghi \"Sự khác nhau giữa doanh thu và số tiền còn lại\"."],
+  graph: ["매출 막대그래프예요. 3월은 100만 원, 6월은 300만 원이에요. 6월 막대는 빨간색이에요.", "This is a bar graph of sales. March is 1 million won and June is 3 million won. The June bar is red.", "Đây là biểu đồ cột về doanh thu. Tháng 3 là 1 triệu won, tháng 6 là 3 triệu won. Cột tháng 6 có màu đỏ."],
+  table: ["재료비 표예요. 3월은 30만 원, 6월은 120만 원이에요.", "This is a table of ingredient costs. March is 300,000 won and June is 1,200,000 won.", "Đây là bảng chi phí nguyên liệu. Tháng 3 là 300.000 won, tháng 6 là 1.200.000 won."],
+  record: ["손님 녹음이라는 글자와 스피커 그림이 있어요.", "There are the words \"Customer recording\" and a picture of a speaker.", "Có dòng chữ \"Ghi âm khách hàng\" và hình một chiếc loa."],
+  summary: ["매출, 남는 돈, 손님의 반응이라고 적혀 있어요.", "It says sales, the money left over, and customer reactions.", "Trên màn hình ghi doanh thu, số tiền còn lại và phản ứng của khách hàng."],
+};
+
 // 3문제. from: 이 문장에서 막혔으면 나오는 문제, again: [관련 부분 다시 듣기]에서 들려줄 문장
 const QUESTIONS = [
   { from: [2], again: 2, answer: 1,
@@ -73,6 +82,7 @@ const QUESTIONS = [
 // 도움말, 질문, 끝난 뒤 안내에 쓰는 글. {n}에는 숫자가 들어간다
 const TEXT = {
   screenHelp: ["{n}번째 문장 화면 설명", "What sentence {n} shows on screen", "Mô tả màn hình của câu {n}"],
+  lookHelp: ["지금 화면 설명", "What is on the screen now", "Mô tả màn hình hiện tại"],
   easyHelp: ["{n}번째 문장 쉬운 설명", "Sentence {n} in easy words", "Giải thích dễ hiểu câu {n}"],
   past: ["지난 설명 {n}개", "Earlier explanations: {n}", "Giải thích trước: {n}"],
   soundHelp: ["손님 녹음", "Customer recording", "Ghi âm khách hàng"],
@@ -80,6 +90,9 @@ const TEXT = {
   resume: ["강의 이어 듣기", "Continue the lecture", "Nghe tiếp bài giảng"],
   skipAi: ["AI 설명 건너뛰기", "Skip the AI explanation", "Bỏ qua giải thích của AI"],
   wrong: ["틀렸어요", "This is wrong", "Sai rồi"],
+  whatWrong: ["무엇이 틀렸나요?", "What is wrong?", "Phần nào sai?"],
+  wrongHelp: ["설명", "Explanation", "Giải thích"],
+  wrongTr: ["번역", "Translation", "Bản dịch"],
   wrongSaved: ["{n}번째 문장을 기억했어요. 질문을 만들 때 함께 넣을게요.", "Sentence {n} is saved. It will be added to your question.", "Đã ghi nhớ câu {n}. Câu này sẽ được thêm vào câu hỏi của bạn."],
   askTitle: ["{n}번째 문장 질문하기", "Ask about sentence {n}", "Đặt câu hỏi về câu {n}"],
   askInput: ["궁금한 점 (비워 두어도 돼요)", "What you want to ask (you can leave it empty)", "Điều bạn muốn hỏi (có thể để trống)"],
