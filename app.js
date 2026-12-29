@@ -243,8 +243,8 @@ function pause() {
   draw();
 }
 const going = () => playing || comeBack; // 강의를 듣는 중인가 (도움말을 잠깐 듣는 때도)
-const busy = () => going() || speaking;
-const toggle = () => (busy() ? pause() : run());
+// 강의가 멈춘 채 AI만 말하는 중이면, 누를 때 AI 말을 그치고 강의를 시작한다
+const toggle = () => (going() ? pause() : run());
 
 function goBack() {
   const on = going();
@@ -418,7 +418,7 @@ function draw() {
   $("track").firstChild.style.width = `${(number() / LECTURE.length) * 100}%`;
   $("progress").textContent = `${number()} / ${LECTURE.length} 문장`;
   $("speed").textContent = `속도 ${SPEEDS[state.speed][0]}`;
-  $("play").replaceChildren(el("span", { className: busy() ? "icon stop" : "icon" }), busy() ? "멈춤" : "재생");
+  $("play").replaceChildren(el("span", { className: going() ? "icon stop" : "icon" }), going() ? "멈춤" : "재생");
   $("smaller").disabled = state.size === 1;
   $("larger").disabled = state.size === 3;
   $("full").textContent = document.fullscreenElement ? "전체화면 끄기" : "전체화면";
