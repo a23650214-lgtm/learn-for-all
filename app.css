@@ -43,7 +43,10 @@ main { min-width: 0; grid-column: 1; grid-row: 1; }
 .slide text { fill: var(--cream); font-weight: 700; text-anchor: middle; }
 video { display: block; width: 100%; height: 100%; object-fit: contain; }
 #slide > * { position: absolute; inset: 0; }
-#slide #start { inset: 50% auto auto 50%; transform: translate(-50%, -50%); padding: 0.7rem 1.8rem; border: 3px solid var(--navy); background: var(--yellow); color: var(--navy); font-size: 1.5rem; white-space: nowrap; }
+/* 제목은 왼쪽 가운데, 교수는 오른쪽 아래에 있어서 왼쪽 아래에 둔다 */
+#slide #start { inset: auto auto 4% 6%; padding: 0.4rem 1.6rem; border: 3px solid var(--navy); background: var(--yellow); color: var(--navy); font-size: 1.5rem; white-space: nowrap; }
+#slide #board { background: var(--navy); }
+.bigger #slide #start { inset: auto auto 10px 50%; transform: translateX(-50%); } /* 큰 판서 아래 빈 자리 */
 /* 영상이 밝아도 큰 판서가 어두워도 보이게 두 겹으로 두른다 */
 #slide #start:focus-visible { outline: 5px solid var(--navy); outline-offset: 5px; box-shadow: 0 0 0 5px var(--cream), 0 0 0 14px var(--cream); }
 #slide #broken { display: grid; place-items: center; margin: 0; padding: 1rem; background: var(--navy); color: var(--cream); font-size: 1.3rem; font-weight: 700; text-align: center; }
@@ -60,12 +63,12 @@ video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .icon { display: inline-block; width: 0.8em; height: 0.8em; margin-inline-end: 0.4em; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .icon.stop { clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%); }
 
-#caption { overflow: auto; min-height: 4.2rem; padding: 0.5rem 0.2rem; font-size: 1.2rem; font-weight: 700; line-height: 1.45; }
+#caption { min-height: 4.2rem; padding: 0.5rem 0.2rem; font-size: 1.2rem; font-weight: 700; line-height: 1.45; }
 #caption.size2 { font-size: 1.6rem; }
 #caption.size3 { font-size: 2.1rem; }
 #caption p { margin: 0 0 0.25rem; }
 #caption .tr { font-weight: 400; }
-#caption.size3 .tr { font-size: 0.75em; }
+#caption.size3 .tr { font-size: max(0.75em, 1.25rem); }
 #caption [role="status"] { font-size: 1rem; }
 .with-ai.bigger #slide { aspect-ratio: 4 / 3; }
 #room:fullscreen { align-content: start; overflow: auto; }
@@ -121,6 +124,7 @@ button.wrong { min-height: 36px; padding: 0 0.3rem; border: 0; background: none;
 #after .ai { margin-bottom: 0.75rem; }
 .choices { display: grid; gap: 0.6rem; margin: 1rem 0; }
 .choices button { text-align: start; }
+.choices #test-on { margin: 0; padding: 0.3rem 0.9rem; }
 
 /* 나만의 TEST */
 #test-on { margin: 0.5rem 0 1rem; padding: 0.2rem 0.8rem; }
@@ -146,18 +150,18 @@ textarea { display: block; width: 100%; margin: 0.25rem 0 0.9rem; padding: 0.6re
 /* 휴대폰: 옆자리 AI 창이 아래에서 올라온다. 강의는 그 위에 그대로 보인다 */
 @media (max-width: 599px), (max-width: 900px) and (min-height: 521px) {
   #room, #room.with-ai { grid-template-columns: minmax(0, 1fr); padding: 0.5rem 0.6rem 0; }
-  body:has(.with-ai) { padding-bottom: 40vh; } /* 맨 아래 목차까지 AI 창 위로 올릴 수 있게 */
-  #room.with-ai:fullscreen { padding-bottom: 40vh; }
-  html:has(.with-ai) { scroll-padding-bottom: 42vh; } /* Tab으로 간 버튼이 아래 창에 가리지 않게 */
+  body, #room.with-ai:fullscreen { padding-bottom: var(--sheet); } /* 맨 아래 목차까지 AI 창 위로 올릴 수 있게 */
+  html { scroll-padding-bottom: calc(var(--sheet) + 1rem); } /* Tab으로 간 버튼이 아래 창에 가리지 않게 */
   .bar :focus-visible { outline-offset: 0; }
-  #ai.folded { height: auto; }
   .folded #ai-body, .hint { display: none !important; }
   #fold { display: block; margin-inline-start: auto; }
   #fold, #ai-off { min-height: 40px; padding: 0.1rem 0.6rem; }
-  #ai { position: fixed; z-index: 1; inset: auto 0 0; height: 40vh; border-inline: 0; animation: up 0.25s; }
+  #ai { position: fixed; z-index: 1; inset: auto 0 0; height: auto; max-height: 40vh; /* 설명이 없으면 버튼 높이만큼 */ border-inline: 0; animation: up 0.25s; }
   #ai-body { display: block; }
   #ai-on { top: auto; bottom: 1rem; }
   #help { min-height: 0; overflow: visible; }
+  #ai:has(#helps[hidden]) #help:not(:has(.ai)) { display: none; } /* 지난 설명은 [바꾸기]를 누르면 보인다 */
+  #slide #start { padding: 0.1rem 1rem; font-size: 1.15rem; }
   header { padding: 0.3rem 0.6rem; }
   .with-ai.bigger #slide { aspect-ratio: 16 / 9; }
   .bar { gap: 0.2rem; padding: 0.35rem 0.25rem; }
@@ -169,6 +173,7 @@ textarea { display: block; width: 100%; margin: 0.25rem 0 0.9rem; padding: 0.6re
   #caption.size2 { font-size: 1.5rem; }
   #caption.size3 { font-size: 1.85rem; line-height: 1.38; }
   #caption.size1 .tr { font-size: 1rem; }
+  #caption.size3 .tr { font-size: max(0.75em, 1.1rem); } /* 껐을 때 번역은 1rem */
 }
 @keyframes up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { #ai { animation: none; } }
@@ -176,6 +181,9 @@ textarea { display: block; width: 100%; margin: 0.25rem 0 0.9rem; padding: 0.6re
 @media (max-height: 520px) {
   #slide, #room:fullscreen #slide { max-height: max(8rem, calc(100vh - 12rem)); }
   #ai { height: calc(100vh - 0.75rem); }
+  /* 화면이 낮으면 시작 전에만 영상 아래에 버튼 자리를 둔다 */
+  #slide:has(#start:not([hidden])) video { height: calc(100% - 3.2rem); }
+  #slide #start { padding: 0.1rem 1rem; font-size: 1.15rem; }
   #room.with-ai { grid-template-columns: minmax(0, 1fr) 15rem; }
 }
-@media (max-width: 599px) and (max-height: 520px) { #room.with-ai { grid-template-columns: minmax(0, 1fr); } #ai { height: 40vh; } }
+@media (max-width: 599px) and (max-height: 520px) { #room.with-ai { grid-template-columns: minmax(0, 1fr); } #ai { height: auto; } }

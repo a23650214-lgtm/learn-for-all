@@ -67,22 +67,6 @@ const SCREENS = {
   summary: ["매출, 남는 돈, 손님의 반응이라고 적혀 있어요.", "It says sales, the money left over, and customer reactions.", "Trên màn hình ghi doanh thu, số tiền còn lại và phản ứng của khách hàng."],
 };
 
-// 3문제. from: 이 문장에서 막혔으면 나오는 문제, again: [관련 부분 다시 듣기]에서 들려줄 문장
-const QUESTIONS = [
-  { from: [2], again: 2, answer: 1,
-    q: ["매출은 무엇인가요?", "What is sales?", "Doanh thu là gì?"],
-    options: [["팔아서 받은 돈 전체", "All the money received from selling", "Toàn bộ số tiền nhận được khi bán"], ["쓰고 남은 돈", "The money left after spending", "Số tiền còn lại sau khi chi"], ["재료를 사는 데 쓴 돈", "The money spent on ingredients", "Số tiền chi để mua nguyên liệu"]],
-    why: ["매출은 물건이나 서비스를 팔아서 받은 돈 전체예요.", "Sales is all the money received from selling goods or services.", "Doanh thu là toàn bộ số tiền nhận được từ việc bán hàng hóa hoặc dịch vụ."] },
-  { from: [3, 4], again: 3, answer: 2,
-    q: ["6월 매출은 3월보다 얼마나 많나요?", "How much higher are June sales than March sales?", "Doanh thu tháng 6 nhiều hơn tháng 3 bao nhiêu?"],
-    options: [["100만 원", "1 million won", "1 triệu won"], ["200만 원", "2 million won", "2 triệu won"], ["300만 원", "3 million won", "3 triệu won"]],
-    why: ["300만 원에서 100만 원을 빼면 200만 원이에요.", "3 million won minus 1 million won is 2 million won.", "3 triệu won trừ 1 triệu won là 2 triệu won."] },
-  { from: [7, 8], again: 7, answer: 3,
-    q: ["매출이 올라도 남는 돈이 늘지 않을 수 있는 이유는?", "Why might the money left over not grow even if sales go up?", "Vì sao doanh thu tăng mà số tiền còn lại có thể không tăng?"],
-    options: [["손님이 많아져서", "Because there are more customers", "Vì khách hàng đông hơn"], ["그래프가 높아져서", "Because the graph gets higher", "Vì biểu đồ cao hơn"], ["재료비와 인건비도 늘 수 있어서", "Because ingredient and labor costs can also go up", "Vì chi phí nguyên liệu và nhân công cũng có thể tăng"]],
-    why: ["받은 돈이 늘어도 쓰는 돈이 함께 늘 수 있어요.", "Even if more money comes in, the money spent can go up too.", "Dù số tiền nhận được tăng, số tiền chi ra cũng có thể tăng theo."] },
-];
-
 // 도움말, 질문, 끝난 뒤 안내에 쓰는 글. {n}에는 숫자가 들어간다
 const TEXT = {
   screenHelp: ["{n}번째 문장 화면 설명", "What sentence {n} shows on screen", "Mô tả màn hình của câu {n}"],
@@ -108,11 +92,8 @@ const TEXT = {
   ended: ["강의를 끝까지 들었어요", "You finished the lecture", "Bạn đã nghe hết bài giảng"],
   stuckCount: ["막혔던 곳이 {n}군데 있어요.", "There are {n} places where you got stuck.", "Có {n} chỗ bạn thấy khó."],
   stuckOne: ["막혔던 곳이 1군데 있어요.", "There is 1 place where you got stuck.", "Có 1 chỗ bạn thấy khó."],
-  review: ["다시 보기", "Review", "Xem lại"],
-  justFinish: ["그냥 마치기", "Just finish", "Kết thúc luôn"],
+  review: ["막혔던 곳 다시 보기", "Review where you got stuck", "Xem lại chỗ thấy khó"],
   noStuck: ["막힌 곳 없이 들었어요", "You listened without getting stuck", "Bạn đã nghe mà không gặp chỗ khó"],
-  tryQuiz: ["3문제 풀어 보기", "Try 3 questions", "Thử 3 câu hỏi"],
-  finish: ["마치기", "Finish", "Kết thúc"],
   reviewTitle: ["{n}번째 문장 다시 보기", "Review sentence {n}", "Xem lại câu {n}"],
   recall: ["무슨 뜻인지 떠올려 보세요.", "Try to recall what it means.", "Hãy thử nhớ lại ý nghĩa của câu này."],
   check: ["설명 확인", "Check the explanation", "Xem giải thích"],
@@ -120,14 +101,6 @@ const TEXT = {
   gotIt: ["이제 알겠어요", "I understand now", "Bây giờ tôi hiểu rồi"],
   stillHard: ["아직 어려워요", "Still difficult", "Vẫn còn khó"],
   stop: ["그만하기", "Stop", "Dừng lại"],
-  quizTitle: ["문제 풀어 보기", "Try a question", "Thử trả lời câu hỏi"],
-  skip: ["건너뛰기", "Skip", "Bỏ qua"],
-  picked: ["{n}번을 골랐어요. 맞으면 Enter", "You chose {n}. Press Enter to confirm", "Bạn đã chọn {n}. Nếu đúng, nhấn Enter"],
-  confirm: ["이 답으로 하기", "Use this answer", "Chọn đáp án này"],
-  right: ["맞았어요. 정답은 {n}번이에요.", "Correct. The answer is {n}.", "Đúng rồi. Đáp án là {n}."],
-  notRight: ["아니에요. 정답은 {n}번이에요.", "Not quite. The answer is {n}.", "Chưa đúng. Đáp án là {n}."],
-  hearPart: ["관련 부분 다시 듣기", "Hear the related part again", "Nghe lại phần liên quan"],
-  next: ["다음", "Next", "Tiếp theo"],
   done: ["마쳤어요", "All done", "Đã hoàn thành"],
   doneText: ["수고했어요. 강의는 완료됐어요.", "Well done. The lecture is complete.", "Bạn đã vất vả rồi. Bài giảng đã hoàn thành."],
   restart: ["처음부터 다시 듣기", "Listen from the beginning", "Nghe lại từ đầu"],
