@@ -131,5 +131,6 @@ const TEXT = {
   done: ["마쳤어요", "All done", "Đã hoàn thành"],
   doneText: ["수고했어요. 강의는 완료됐어요.", "Well done. The lecture is complete.", "Bạn đã vất vả rồi. Bài giảng đã hoàn thành."],
   restart: ["처음부터 다시 듣기", "Listen from the beginning", "Nghe lại từ đầu"],
+  stopVoice: ["소리 멈추기", "Stop the voice", "Dừng âm thanh"],
   readAgain: ["안내 다시 듣기", "Hear this again", "Nghe lại hướng dẫn"],
 };

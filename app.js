@@ -123,7 +123,7 @@ function tick() {
   const at = sentenceAt(now);
   if (at !== state.at) {
     state.at = at;
-    if (state.on && open && Date.now() - touched > 8000) openHelps(false);
+    if (state.on && open && Date.now() - touched > 8000 && !$("helps").contains(document.activeElement)) openHelps(false);
     save();
   }
   const key = [at, sceneNow(), heard()].join();
@@ -216,10 +216,12 @@ function drawHelps() {
   $("room").classList.toggle("bigger", use("big"));
   $("ai").classList.toggle("folded", folded);
   $("fold").textContent = folded ? "펼치기" : "접기";
+  $("fold").setAttribute("aria-label", `옆자리 AI 창 ${folded ? "펼치기" : "접기"}`);
   $("fold").setAttribute("aria-expanded", String(!folded));
   const used = HELPS.map((h) => h.short()).filter(Boolean).join(", ");
   $("used").textContent = `켜진 도움: ${used || "없음"}`;
   $("change").textContent = open ? "접기" : "바꾸기";
+  $("change").setAttribute("aria-label", `도움 목록 ${open ? "접기" : "바꾸기"}`);
   $("change").setAttribute("aria-expanded", String(open));
   $("helps").hidden = !open;
   HELPS.forEach((h, i) => {
@@ -255,10 +257,9 @@ function turnOn() {
   folded = false;
   touched = Date.now();
   save();
-  const focused = document.activeElement === $("ai-on");
   drawHelps();
-  if (focused) $("ai-title").focus();
   if (screenNow() === "after") drawEnd();
+  $("ai-title").focus({ preventScroll: true });
   announce(`옆자리 AI를 켰어요.${state.keys ? " 1번을 누르면 화면을 말로 설명해요." : ""}`);
 }
 // AI가 말하던 중이면 바로 멈추고 강의로 돌아간다. 강의 소리가 나오던 중이면 끊지 않는다
@@ -266,16 +267,17 @@ function turnOff() {
   if (!state.on) return;
   const aiTalking = speaking;
   const on = going();
-  const focused = $("ai").contains(document.activeElement);
   state.on = false;
   save();
   fold();
   drawHelps();
-  if (focused) $("title").focus();
-  if (screenNow() === "after") return drawEnd();
-  if (aiTalking) pause();
-  if (aiTalking && on) run();
-  else draw();
+  if (screenNow() === "after") drawEnd();
+  else {
+    if (aiTalking) pause();
+    if (aiTalking && on) run();
+    else draw();
+  }
+  $("ai-on").focus({ preventScroll: true });
 }
 const toggleAi = () => (state.on ? turnOff() : turnOn());
 function pressHelp(i, aloud) {
@@ -503,14 +505,18 @@ function slide(kind, big, playingRecord = false, aspect = 1.6) {
 // 설명 하나에 표시는 한 줄: "AI 설명 · 번역 검토 전 · 틀렸어요".
 // 설명과 번역이 함께 있으면 [틀렸어요]를 누른 뒤 무엇이 틀렸는지 고른다
 function mark(n, explained, status) {
-  const save = (list) => () => { remember(list, n); status.replaceChildren(...both(t("wrongSaved", n))); };
+  const save = (list) => () => {
+    remember(list, n);
+    if (status.contains(document.activeElement)) status.parentNode.querySelector(".wrong").focus();
+    status.replaceChildren(...both(t("wrongSaved", n)));
+  };
   const choose = () => {
     status.replaceChildren(...both(t("whatWrong")), el("span", { className: "buttons" }, button(t("wrongHelp"), save("wrong")), button(t("wrongTr"), save("wrongTr"))));
     status.querySelector("button").focus();
   };
   const press = explained && lang() ? choose : save(explained ? "wrong" : "wrongTr");
   return el("p", { className: "mark" }, [...(explained ? ["AI 설명"] : []), ...(lang() ? ["번역 검토 전"] : [])].join(" · "), " · ",
-    el("button", { type: "button", className: "wrong", onclick: press, textContent: t("wrong")[0] }));
+    el("button", { type: "button", className: "wrong", onclick: press, textContent: t("wrong")[0], "aria-label": `${t("wrong")[0]}, ${n}번째 문장 ${explained ? "AI 설명" : "번역"}` }));
 }
 const translation = (words, className) => el("p", { className, lang: LANGS[lang()], textContent: words[lang()] });
 // AI 도움말 하나. 끝난 뒤 다시 보기에서도 쓴다
@@ -537,12 +543,13 @@ function drawPast(item) {
 function drawChat(reading) {
   const { kind, n } = help || {};
   $("help").replaceChildren(
+    ...(reading && !help ? [el("div", { className: "buttons" }, button(t("skipAi"), skipAi))] : []),
     ...(help || past.length ? [] : [el("p", { className: "hint", textContent: "강의가 막히면 [쉽게]를 누르세요. AI 설명이 여기에 나와요." })]),
     ...(past.length ? [el("details", {}, el("summary", {}, ...both(t("past", past.length))), ...past.map(drawPast))] : []),
     ...(help ? [el("div", { className: "ai" }, ...aiBox(help, [
       ...(reading ? [button(t("skipAi"), skipAi)] : []),
       button(t("again"), () => readHelp(kind, n)),
-      ...(kind !== "screen" ? [button(t("resume"), run)] : []),
+      ...(kind !== "screen" && !reading ? [button(t("resume"), run)] : []),
     ], el("p", { role: "status" })))] : []));
 }
 
@@ -566,16 +573,19 @@ function draw() {
   if ($("start").contains(document.activeElement) && (begun || broken)) $("play").focus();
   $("start").hidden = begun || broken;
   $("broken").hidden = !broken;
-  $("smaller").disabled = state.size === 1;
-  $("larger").disabled = state.size === 3;
+  $("smaller").setAttribute("aria-disabled", String(state.size === 1)); // disabled로 하면 누르던 자리를 잃는다
+  $("larger").setAttribute("aria-disabled", String(state.size === 3));
   $("full").textContent = document.fullscreenElement ? "전체화면 끄기" : "전체화면";
-  const reading = Boolean(help) && help.kind === "screen" && playing && phase === "screen";
+  const reading = speaking && (!playing || phase === "screen"); // AI가 말하는 중. 이때만 [건너뛰기]가 있다
   const helpKey = [state.on, help && help.kind + help.n + help.scene, past.length, lang(), reading].join();
   if (helpKey !== drawnHelp) {
-    const focused = $("help").contains(document.activeElement);
+    const active = document.activeElement;
+    const focused = $("help").contains(active) && active !== $("help");
+    const name = active.textContent;
     drawnHelp = helpKey;
     drawChat(reading);
-    if (focused) $("ai-title").focus();
+    // 누르던 버튼이 새로 그려지면 같은 버튼으로, 없어졌으면 창 제목으로 간다
+    if (focused) ([...$("help").querySelectorAll("button, summary")].find((b) => b.textContent === name) || $("ai-title")).focus();
     $("help").scrollTop = $("ai-body").scrollTop = 0; // 설명은 맨 위에 있다
     // 설명이 다 안 보이면 펼쳐 둔 도움 목록을 접어 자리를 만든다
     if (help && open && $("help").scrollHeight > $("help").clientHeight + 1) openHelps(false);
@@ -585,6 +595,7 @@ function draw() {
   const captionKey = [state.at, lang(), sound].join();
   if (captionKey !== drawnCaption) {
     drawnCaption = captionKey;
+    if ($("caption").contains(document.activeElement)) $("caption").focus(); // 누르던 [틀렸어요]가 새 자막과 함께 바뀐다
     $("caption").scrollTop = 0;
     const status = el("p", { role: "status" });
     const quote = LANGS.map((_, i) => `[${TEXT.soundHelp[i]}] "${now.record ? now.record[i] : ""}"`);
@@ -706,9 +717,9 @@ function refresh() {
   reading = [...parts, ["ai", aloud]];
   $("after").replaceChildren(
     el("h2", { tabIndex: -1 }, ...both(title)), ...nodes(),
-    el("div", { className: "choices" }, ...choices.map(([w, go], i) => button(state.on ? w.map((s) => `${i + 1}. ${s}`) : w, go, { className: list[i][2] ? "main" : "" }))),
+    el("div", { className: "choices" }, ...choices.map(([w, go], i) => button(state.on ? w.map((s) => `${i + 1}. ${s}`) : w, go, { className: list[i][2] ? "main" : "", ...(typeof list[i][0] === "string" ? {} : { "aria-pressed": "false" }) }))),
     el("div", { id: "picked", role: "status" }),
-    ...(state.on ? [button(t("readAgain"), () => say(reading), { id: "read" })] : []));
+    ...(state.on ? [el("div", { className: "buttons" }, button(t("readAgain"), () => say(reading), { id: "read" }), button(t("stopVoice"), hush))] : []));
 }
 const para = (words, className = "") => el("p", { className }, ...both(words));
 
@@ -824,10 +835,14 @@ document.addEventListener("keydown", (e) => {
     if ($("ask-box").open) $("ask-box").close();
     return toggleAi();
   }
-  if (!state.keys || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || $("ask-box").open) return;
+  // 버튼에서 Space나 Enter는 그 버튼만 누른다. 꾹 누르고 있어도 한 번만 눌린다
   const target = e.target instanceof HTMLElement ? e.target : document.body;
+  if (target.matches("button, summary") && ["Space", "Enter", "NumpadEnter"].includes(e.code)) {
+    if (e.repeat) e.preventDefault();
+    return;
+  }
+  if (!state.keys || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || $("ask-box").open) return;
   if (target.matches("textarea, input, select")) return; // 글을 쓰는 동안
-  if (target.matches("button, summary") && e.code === "Space") return; // 그 버튼을 누른다
   const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
   let act;
   if (screenNow() === "lecture") {
