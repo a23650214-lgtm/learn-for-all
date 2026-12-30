@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>온라인 강의실(시범)</title>
+<!-- ?v= 뒤의 글자는 app.css, app.js, lecture.js, lessons.js를 고칠 때마다 바꾼다. 안 바꾸면 브라우저가 예전 파일을 섞어 쓴다 -->
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css?v=e6a0afd2">
+</head>
+<body>
+<header>
+  <p id="site">온라인 강의실(시범)</p>
+  <h1 id="title" tabindex="-1">매출과 남는 돈의 차이</h1>
+</header>
+
+<div id="class">
+  <!-- 전체화면으로 볼 때도 강의와 옆자리 AI가 함께 있다 -->
+  <div id="room">
+    <button type="button" id="ai-on" aria-label="옆자리 AI 켜기" aria-keyshortcuts="Alt+A">옆자리 <span>AI</span></button>
+    <!-- 맨 위 줄 오른쪽에 보인다. Tab 순서는 [옆자리 AI 켜기] 다음이라 여기에 둔다 -->
+    <div id="langs" role="group" aria-label="번역 자막 언어">
+      <button type="button" id="lang-en" lang="en">English</button>
+      <button type="button" id="lang-vi" lang="vi">Tiếng Việt</button>
+    </div>
+
+    <aside id="ai" aria-labelledby="ai-title" hidden>
+      <div class="ai-top">
+        <h2 id="ai-title" tabindex="-1">옆자리 AI</h2>
+        <button type="button" id="fold"></button>
+        <button type="button" id="ai-off" aria-keyshortcuts="Alt+A">옆자리 AI 끄기</button>
+      </div>
+      <div id="ai-body">
+        <section id="help" aria-label="AI 설명" tabindex="0"></section>
+        <div id="ai-buttons">
+          <button type="button" id="easy" class="main">쉽게</button>
+          <button type="button" id="look">지금 화면이 뭐예요?</button>
+          <button type="button" id="ask">질문</button>
+        </div>
+        <div class="used"><p id="used"></p><button type="button" id="change"></button></div>
+        <div id="helps">
+          <!-- 도움 4개 다음 Tab이 바로 강의로 가도록 앞에 둔다 -->
+          <details>
+            <summary id="more">더 보기</summary>
+            <div class="sizes">
+              <button type="button" id="smaller" aria-label="자막 작게">자막−</button>
+              <button type="button" id="larger" aria-label="자막 크게">자막+</button>
+            </div>
+            <details>
+              <summary id="key-list">단축키</summary>
+              <p id="key-help">Alt+A 옆자리 AI 켜기/끄기, 1~4 도움 켜기/끄기, Space 재생/멈춤, ← 앞 문장, E 쉽게, W 지금 화면이 뭐예요?, B 크게, + - 자막 크기, Q 질문, S AI 설명 건너뛰기, H 도움말 듣기</p>
+              <div class="buttons">
+                <button type="button" id="keys"></button>
+                <button type="button" id="key-guide">단축키 안내 듣기</button>
+              </div>
+            </details>
+          </details>
+          <div id="switches"></div>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <div id="lecture">
+        <p id="note" role="status"></p>
+        <div id="player">
+          <div id="slide">
+            <div id="board" hidden></div>
+            <button type="button" id="start" class="main">강의 시작</button>
+            <p id="broken" role="alert" hidden>영상을 불러오지 못했어요. 새로고침해 주세요.</p>
+          </div>
+          <div id="track" role="progressbar" aria-label="들은 만큼" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+          <div class="bar">
+            <button type="button" id="play" class="main"></button>
+            <button type="button" id="prev">앞 문장</button>
+            <button type="button" id="speed"></button>
+            <button type="button" id="full">전체화면</button>
+            <p id="progress"></p>
+          </div>
+        </div>
+        <section id="caption" aria-label="자막" tabindex="-1"></section>
+      </div>
+      <div id="after" hidden></div>
+      <button type="button" id="test-on"></button>
+    </main>
+  </div>
+
+  <!-- 첫 Tab이 [옆자리 AI 켜기]로 가도록 목차는 강의 뒤에 둔다. 제목은 app.js가 넣는다 -->
+  <nav aria-label="학습목차">
+    <h2 id="nav-title">학습목차</h2>
+    <ol>
+      <li><button type="button">1주차</button></li>
+      <li><button type="button">2주차</button></li>
+      <li><button type="button">3주차</button></li>
+      <li><button type="button">4주차</button></li>
+    </ol>
+  </nav>
+</div>
+
+<footer id="footer">AI가 미리 분석한 예시 강의로 보여주는 시범 웹입니다. 강의 내용은 가상입니다. 강의 속 교수와 목소리는 AI로 만든 가상 인물입니다.</footer>
+
+<dialog id="ask-box" aria-labelledby="ask-title"></dialog>
+
+<dialog id="test" aria-labelledby="test-title"></dialog>
+
+<noscript>브라우저의 자바스크립트를 켜 주세요.</noscript>
+<script src="lecture.js?v=e6a0afd2"></script>
+<script src="lessons.js?v=e6a0afd2"></script>
+<script src="app.js?v=e6a0afd2"></script>
+</body>
+</html>
