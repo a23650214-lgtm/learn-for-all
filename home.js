@@ -265,7 +265,7 @@
   function roomWords() {
     const now = nextWeek();
     if (!now) return "내 강의실이에요. 강의 네 개를 모두 들었어요. 다시 듣고 싶은 강의의 숫자를 누르세요.";
-    return `내 강의실이에요. 강의가 네 개 있어요. 다음에 들을 강의는 ${now}주차, ${WEEKS[now].title}예요. ${first ? "노란 테두리 그림을 누르거나 " : ""}Enter를 누르면 들어가요. 다른 강의는 숫자 1부터 4를 누르세요.`;
+    return `내 강의실이에요. 강의가 네 개 있어요. 다음에 들을 강의는 ${now}주차, ${WEEKS[now].title}${(WEEKS[now].title.charCodeAt(WEEKS[now].title.length - 1) - 0xac00) % 28 ? "이" : ""}예요. ${first ? "노란 테두리 그림을 누르거나 " : ""}Enter를 누르면 들어가요. 다른 강의는 숫자 1부터 4를 누르세요.`;
   }
   function reply(key) {
     answer = W[key];
