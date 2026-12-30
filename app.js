@@ -22,7 +22,7 @@ const three = (words) => LANGS.map((l) => words[l]);
 const questionOf = (q) => ({ q: three(q.question), options: q.choices.map(three), answer: q.answer, why: three(q.why), again: q.replaySentence });
 function lessonOf({ title, video, screens, sentences, test }) {
   return {
-    title: title.ko, video,
+    title: title.ko, titles: three(title), video,
     items: sentences.map((s) => ({ slide: s.screen, time: [s.start, s.end], line: three(s.text), easy: three(s.easy),
       ...(s.autoDescribe ? { screen: three(s.autoDescribe) } : {}), ...(s.sound ? { record: three(s.sound.text), recordAt: s.sound.start } : {}) })),
     // 영상에서 그림은 다음 문장보다 0.45초쯤 먼저 바뀐다
@@ -32,7 +32,7 @@ function lessonOf({ title, video, screens, sentences, test }) {
   };
 }
 const WEEKS = {
-  1: { title: TITLE, video: VIDEO, items: LECTURE, scenes: SCENES, test: window.LESSONS[1].test.map(questionOf),
+  1: { title: TITLE, titles: TITLES, video: VIDEO, items: LECTURE, scenes: SCENES, test: window.LESSONS[1].test.map(questionOf),
     screens: Object.fromEntries(Object.entries(SCREENS).map(([id, describe]) => [id, { describe }])) },
 };
 for (const n of [2, 3, 4]) WEEKS[n] = lessonOf(window.LESSONS[n]);
@@ -86,7 +86,17 @@ const fill = (words, n) => words.map((w) => w.replace("{n}", n));
 const t = (key, n) => fill(TEXT[key], n);
 // 한국어를 쓰고, 번역 자막을 켰으면 그 아래에 번역을 붙인다
 const both = (words) => [words[0], ...(lang() ? [el("span", { className: "tr", lang: LANGS[lang()], textContent: words[lang()] })] : [])];
+const label = (id, key, n) => $(id).replaceChildren(...both(t(key, n)));
+const unreviewed = () => (lang() ? [el("p", {}, ...both(t("unreviewed")))] : []); // 번역에는 늘 이 표시를 붙인다
 const button = (words, onclick, props = {}) => el("button", { type: "button", onclick, ...props }, ...both(words));
+
+// 강의 위에 나오는 안내 한 줄. 번역을 켜고 끄면 다시 쓴다
+let noteWords = null;
+let resumeNote = null;
+function setNote(words) {
+  noteWords = words;
+  $("note").replaceChildren(...(words ? both(words) : []));
+}
 
 /* ---------- 소리: 한 번에 하나만 ---------- */
 
@@ -214,9 +224,9 @@ function say(parts, done = () => {}) {
       onNoVoice(why);
       later(end, Math.max(2000, text.length * 150) / rate);
     };
-    if (!synth || !window.SpeechSynthesisUtterance || !korean()) return byTimer("이 브라우저에 한국어 음성이 없어요.");
+    if (!synth || !window.SpeechSynthesisUtterance || !korean()) return byTimer("noVoice");
     speech = new SpeechSynthesisUtterance(text);
-    Object.assign(speech, { voice: korean(), lang: "ko-KR", rate, pitch: PITCH, onend: end, onerror: () => byTimer("음성을 재생하지 못했어요.") });
+    Object.assign(speech, { voice: korean(), lang: "ko-KR", rate, pitch: PITCH, onend: end, onerror: () => byTimer("voiceFail") });
     synth.speak(speech);
     // 끝났다는 신호가 오지 않는 브라우저가 있어서, 소리가 멎었는지 살펴본다
     const watch = () => (synth.speaking || synth.pending ? later(watch, 1000) : end());
@@ -252,34 +262,54 @@ const screenNow = () => ($("after").hidden ? "lecture" : "after");
 
 /* ---------- 옆자리 AI 켜고 끄기 ---------- */
 
+const onOff = (on) => TEXT[on ? "on" : "off"];
 const HELPS = [
-  { name: "화면을 말로 설명", what: "그래프와 표를 소리로 들려줘요", short: () => state.screen && "화면 설명", now: () => (state.screen ? "켬" : "끔"), press: () => { state.screen = !state.screen; } },
-  { name: "크게 보기", what: "판서와 자막을 키워요", short: () => state.big && "크게 보기", now: () => (state.big ? "켬" : "끔"), press: () => { state.big = !state.big; state.size = state.big ? 3 : 1; } },
-  { name: "소리 자막", what: "녹음 소리도 글로 보여줘요", short: () => state.sound && "소리 자막", now: () => (state.sound ? "켬" : "끔"), press: () => { state.sound = !state.sound; } },
-  { name: "번역 자막", what: "영어나 베트남어로 함께 보여줘요", short: () => ["", "영어 자막", "베트남어 자막"][state.lang], now: () => ["끔", "English", "Tiếng Việt"][state.lang], press: () => { state.lang = (state.lang + 1) % 3; } },
+  { name: TEXT.helpScreen, what: TEXT.helpScreenWhat, short: () => state.screen && TEXT.shortScreen, now: () => onOff(state.screen), press: () => { state.screen = !state.screen; } },
+  { name: TEXT.helpBig, what: TEXT.helpBigWhat, short: () => state.big && TEXT.helpBig, now: () => onOff(state.big), press: () => { state.big = !state.big; state.size = state.big ? 3 : 1; } },
+  { name: TEXT.helpSound, what: TEXT.helpSoundWhat, short: () => state.sound && TEXT.helpSound, now: () => onOff(state.sound), press: () => { state.sound = !state.sound; } },
+  { name: TEXT.helpLang, what: TEXT.helpLangWhat, short: () => ["", TEXT.shortEn, TEXT.shortVi][state.lang], now: () => (state.lang ? [["", "English", "Tiếng Việt"][state.lang]] : TEXT.off), press: () => { state.lang = (state.lang + 1) % 3; } },
 ];
+// 늘 같은 자리에 있는 글. 번역을 켜고 끌 때만 다시 쓴다
+let labeled = -1;
+function drawLabels() {
+  LANGS.slice(1).forEach((l, i) => $(`lang-${l}`).setAttribute("aria-pressed", String(lang() === i + 1)));
+  if (labeled === lang()) return;
+  labeled = lang();
+  for (const [id, key] of Object.entries(LABELS)) label(id, key);
+  // 번역을 켜면 버튼 글을 그대로 읽게 한다. 그래야 두 언어를 각각 맞는 발음으로 읽는다
+  for (const [id, name] of [["smaller", "자막 작게"], ["larger", "자막 크게"]]) {
+    if (lang()) $(id).removeAttribute("aria-label");
+    else $(id).setAttribute("aria-label", name);
+  }
+  if (noteWords) setNote(noteWords);
+  drawWeeks();
+}
 function drawHelps() {
   $("ai").hidden = !state.on;
   $("ai-on").hidden = state.on;
   $("room").classList.toggle("with-ai", state.on);
   $("room").classList.toggle("bigger", use("big"));
+  drawLabels();
   $("ai").classList.toggle("folded", folded);
-  $("fold").textContent = folded ? "펼치기" : "접기";
-  $("fold").setAttribute("aria-label", `옆자리 AI 창 ${folded ? "펼치기" : "접기"}`);
+  label("fold", folded ? "unfold" : "fold");
+  if (lang()) $("fold").removeAttribute("aria-label");
+  else $("fold").setAttribute("aria-label", `옆자리 AI 창 ${folded ? "펼치기" : "접기"}`);
   $("fold").setAttribute("aria-expanded", String(!folded));
   const used = HELPS.map((h) => h.short()).filter(Boolean);
-  $("used").textContent = `켜진 도움: ${sheet() && used.length > 1 ? `${used.length}개` : used.join(", ") || "없음"}`; // 휴대폰에서는 한 줄로
-  $("change").textContent = open ? "접기" : "바꾸기";
-  $("change").setAttribute("aria-label", `도움 목록 ${open ? "접기" : "바꾸기"}`);
+  const names = LANGS.map((_, i) => used.map((words) => words[i]).join(", "));
+  $("used").replaceChildren(...both(t("used").map((w, i) => `${w} ${sheet() && used.length > 1 ? t("usedCount", used.length)[i] : names[i] || t("none")[i]}`))); // 휴대폰에서는 한 줄로
+  label("change", open ? "fold" : "change");
+  if (lang()) $("change").removeAttribute("aria-label");
+  else $("change").setAttribute("aria-label", `도움 목록 ${open ? "접기" : "바꾸기"}`);
   $("change").setAttribute("aria-expanded", String(open));
   $("helps").hidden = !open;
   HELPS.forEach((h, i) => {
     const box = $("switches").children[i] || $("switches").appendChild(el("button", { type: "button", role: "switch", onclick: () => pressHelp(i) }));
-    box.setAttribute("aria-checked", String(h.now() !== "끔"));
-    box.replaceChildren(el("span", {}, el("b", { textContent: `${i + 1} ${h.name}` }), el("span", { className: "what", textContent: h.what })),
-      el("span", { className: "state" }, el("span", { className: "switch" }), h.now()));
+    box.setAttribute("aria-checked", String(h.now() !== TEXT.off));
+    box.replaceChildren(el("span", {}, el("b", {}, ...both([`${i + 1} ${h.name[0]}`, ...h.name.slice(1)])), el("span", { className: "what" }, ...both(h.what))),
+      el("span", { className: "state" }, el("span", { className: "switch" }), el("span", h.now().length > 1 ? {} : { lang: LANGS[state.lang] }, ...(h.now().length > 1 ? both(h.now()) : h.now()))));
   });
-  $("keys").textContent = `단축키 ${state.keys ? "켬" : "끔"}`;
+  label("keys", state.keys ? "keysOn" : "keysOff");
   $("keys").setAttribute("aria-pressed", String(state.keys));
   drawTestButton();
 }
@@ -329,6 +359,23 @@ function turnOff() {
   }
   $("ai-on").focus({ preventScroll: true });
 }
+// 맨 위 [English] [Tiếng Việt]: 옆자리 AI와 그 언어의 번역을 한 번에 켠다. 다시 누르면 번역만 끈다.
+// 강의는 끊지 않고, 누른 버튼에 그대로 머문다
+function pressLang(n) {
+  const wasOff = !state.on;
+  state.lang = lang() === n ? 0 : n;
+  if (wasOff) {
+    state.on = true;
+    open = folded = false;
+  }
+  save();
+  drawHelps();
+  if (screenNow() === "lecture") return draw();
+  if (!wasOff) return refresh();
+  drawEnd();
+  hush();
+  $(`lang-${LANGS[n]}`).focus();
+}
 const toggleAi = () => (state.on ? turnOff() : turnOn());
 function pressHelp(i, aloud) {
   touched = Date.now();
@@ -347,7 +394,7 @@ function pressHelp(i, aloud) {
   }
   if (screenNow() === "after") refresh();
   else draw();
-  if (aloud) announce(`${HELPS[i].name}, ${i === 3 ? ["끔", "영어", "베트남어"][state.lang] : HELPS[i].now()}`);
+  if (aloud) announce(`${HELPS[i].name[0]}, ${i === 3 ? ["끔", "영어", "베트남어"][state.lang] : HELPS[i].now()[0]}`);
 }
 // 말하던 문장의 처음으로 돌아가게 해 둔다. 문장이 다 끝난 뒤였으면 그 자리에서 이어 간다
 function rewind() {
@@ -396,7 +443,7 @@ function run() {
   }
   playing = true;
   comeBack = false;
-  if ($("note").textContent.startsWith("지난번")) $("note").textContent = "";
+  if (noteWords === resumeNote) setNote(null);
   if (backTo !== null) {
     seek(backTo);
     backTo = null;
@@ -652,8 +699,9 @@ function mark(n, explained, status) {
     status.querySelector("button").focus();
   };
   const press = explained && lang() ? choose : save(explained ? "wrong" : "wrongTr");
-  return el("p", { className: "mark" }, [...(explained ? ["AI 설명"] : []), ...(lang() ? ["번역 검토 전"] : [])].join(" · "), " · ",
-    el("button", { type: "button", className: "wrong", onclick: press, textContent: t("wrong")[0], "aria-label": `${t("wrong")[0]}, ${n}번째 문장 ${explained ? "AI 설명" : "번역"}` }));
+  if (lang()) return el("p", { className: "mark pair" }, el("span", {}, ...both(t("unreviewed").map((w, i) => (explained ? `${t("aiMade")[i]} · ${w}` : w)))), button(t("wrong"), press, { className: "wrong" }));
+  return el("p", { className: "mark" }, "AI 설명 · ",
+    el("button", { type: "button", className: "wrong", onclick: press, textContent: t("wrong")[0], "aria-label": `${t("wrong")[0]}, ${n}번째 문장 AI 설명` }));
 }
 const translation = (words, className) => el("p", { className, lang: LANGS[lang()], textContent: words[lang()] });
 // AI 도움말 하나. 끝난 뒤 다시 보기에서도 쓴다
@@ -680,13 +728,21 @@ function drawPast(item) {
 function drawChat(reading) {
   const { kind, n } = help || {};
   $("help").replaceChildren(
-    ...(help || past.length ? [] : [el("p", { className: "hint", textContent: "강의가 막히면 [쉽게]를 누르세요. AI 설명이 여기에 나와요." })]),
+    ...(help || past.length ? [] : [el("p", { className: "hint" }, ...both(t("hint")))]),
     ...(past.length ? [el("details", {}, el("summary", {}, ...both(t("past", past.length))), ...past.map(drawPast))] : []),
     ...(help ? [el("div", { className: "ai" }, ...aiBox(help, [
       ...(reading ? [button(t("skipAi"), skipAi)] : []),
       button(t("again"), () => readHelp(kind, n)),
       ...(kind !== "screen" && !reading ? [button(t("resume"), run)] : []),
     ], el("p", { role: "status" })))] : []));
+}
+
+// 오늘의 말: 지금 문장에 나온 말을 번역과 짝지어 준다. 먼저 나온 순서로 두 개까지
+function todayWords(sentence) {
+  const found = WORDS.filter(([word]) => sentence.includes(word)).sort((a, b) => sentence.indexOf(a[0]) - sentence.indexOf(b[0])).slice(0, 2);
+  if (!found.length) return [];
+  return [el("div", { className: "words" }, el("p", {}, ...both(t("todayWords"))),
+    ...found.map((words) => el("p", {}, `${words[0]} = `, el("span", { lang: LANGS[lang()], textContent: words[lang()] }))))];
 }
 
 // 진행 막대는 영상 시간만큼 찬다
@@ -701,9 +757,9 @@ let drawnCaption = "";
 function draw() {
   const now = line();
   drawBar();
-  $("progress").textContent = `${number()} / ${lesson.items.length} 문장`;
-  $("speed").textContent = `속도 ${SPEEDS[state.speed][0]}`;
-  $("play").replaceChildren(el("span", { className: going() ? "icon stop" : "icon" }), going() ? "멈춤" : "재생");
+  label("progress", "progress", `${number()} / ${lesson.items.length}`);
+  label("speed", ["speedSlow", "speedNormal", "speedFast"][state.speed]);
+  $("play").replaceChildren(el("span", { className: going() ? "icon stop" : "icon" }), el("span", {}, ...both(t(going() ? "pause" : "play"))));
   $("play").disabled = broken;
   $("play").classList.toggle("main", begun);
   if ($("start").contains(document.activeElement) && (begun || broken)) $("play").focus();
@@ -711,7 +767,7 @@ function draw() {
   $("broken").hidden = !broken;
   $("smaller").setAttribute("aria-disabled", String(state.size === 1)); // disabled로 하면 누르던 자리를 잃는다
   $("larger").setAttribute("aria-disabled", String(state.size === 3));
-  $("full").textContent = document.fullscreenElement ? "전체화면 끄기" : "전체화면";
+  label("full", document.fullscreenElement ? "fullOff" : "full");
   const reading = explaining;
   const helpKey = [state.on, help && help.kind + help.n + help.scene, past.length, lang(), reading].join();
   if (helpKey !== drawnHelp) {
@@ -727,7 +783,7 @@ function draw() {
     if (help && open && $("help").scrollHeight > $("help").clientHeight + 1) openHelps(false);
   }
 
-  const sound = use("sound") && heard();
+  const sound = (use("sound") || lang()) && heard(); // 번역을 켰으면 손님 녹음도 늘 글로 보여준다
   const captionKey = [state.at, lang(), sound].join();
   if (captionKey !== drawnCaption) {
     drawnCaption = captionKey;
@@ -737,7 +793,7 @@ function draw() {
     $("caption").replaceChildren(
       el("p", { textContent: now.line[0] }),
       ...(sound ? [el("p", { id: "sound", textContent: quote[0] })] : []),
-      ...(lang() ? [translation(now.line, "tr"), ...(sound ? [translation(quote, "tr")] : [])] : []),
+      ...(lang() ? [translation(now.line, "tr"), ...(sound ? [translation(quote, "tr")] : []), ...todayWords(now.line[0])] : []),
       ...(sound || lang() ? [mark(number(), Boolean(sound), status)] : []), status);
   }
   $("caption").className = `size${state.on ? state.size : 1}`;
@@ -751,6 +807,7 @@ let lowered = false;
 const sheet = () => state.on && getComputedStyle($("ai")).position === "fixed"; // 휴대폰: 아래에서 올라오는 창
 // 다 줄여도 자막이 화면에 안 들어오면 true
 function fit() {
+  document.documentElement.style.setProperty("--head", `${document.querySelector("header").offsetHeight}px`);
   document.documentElement.style.setProperty("--sheet", `${sheet() ? $("ai").offsetHeight : 0}px`);
   if ($("lecture").hidden) return false;
   const box = $("slide");
@@ -758,7 +815,8 @@ function fit() {
   const top = (node) => node.getBoundingClientRect().top + window.scrollY;
   const bottom = sheet() ? $("ai").offsetTop : window.innerHeight; // 올라오는 중이어도 다 올라온 자리로 센다
   const over = () => top(caption) + caption.offsetHeight - bottom;
-  const strip = use("big") && !$("start").hidden ? $("start").offsetHeight + 20 : 0; // [강의 시작]이 판서를 가리지 않게 비우는 자리
+  const startRoom = $("start").hidden ? 0 : $("start").offsetHeight + 20;
+  const strip = use("big") ? startRoom : 0; // [강의 시작]이 판서를 가리지 않게 비우는 자리
   box.style.height = box.style.maxHeight = caption.style.fontSize = "";
   let frame = 1; // 1이면 좁은 화면의 큰 그림, 더 크면 그림 틀의 너비
   if (use("big")) {
@@ -773,13 +831,15 @@ function fit() {
     const usual = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.25; // 껐을 때 자막은 1.2rem
     for (let size = parseFloat(getComputedStyle(caption).fontSize) - 1; size >= usual && over() > top($("player")); size -= 1) caption.style.fontSize = `${size}px`;
     frame = wide < 500 ? 1 : wide / (1.3 * Math.min(wide / 520, tall / 292));
-  } else if (over() > 0) box.style.height = `${Math.max(Math.min(160, box.offsetHeight), box.offsetHeight - over())}px`;
+  } else if (over() > 0) box.style.height = `${Math.max(Math.min(160 + startRoom, box.offsetHeight), box.offsetHeight - over())}px`;
+  // 영상이 작아서 [강의 시작]이 제목을 가리게 되면, 시작 전에만 영상 아래에 버튼 자리를 둔다
+  video.style.height = !use("big") && startRoom - 20 > box.offsetHeight * 0.25 ? `calc(100% - ${startRoom}px)` : "";
   const crowded = over() > top($("player")) + 1;
   $("board").hidden = !use("big"); // 영상은 판서 뒤에서 계속 나온다
   $("board").style.paddingBottom = `${strip}px`;
   $("board").replaceChildren(...(use("big") ? [slide(sceneNow(), frame, heard() && rolling && video.currentTime < line().time[1], box.offsetWidth / (box.offsetHeight - strip))] : []));
   if (playing && over() > 0) {
-    window.scrollTo(0, Math.min(over(), top(use("big") ? $("player") : caption)));
+    window.scrollTo(0, Math.min(over(), top(use("big") && !crowded ? $("player") : caption)));
     lowered = true;
   } else if (playing && lowered) {
     window.scrollTo(0, 0);
@@ -822,7 +882,7 @@ function openAsk(n, then) {
     el("h2", { id: "ask-title" }, ...both(t("askTitle", n))),
     el("label", { htmlFor: "typed" }, ...both(t("askInput"))), typed,
     el("label", { htmlFor: "result" }, ...both(t("askResult"))), result,
-    el("div", { className: "buttons" }, button(t("copy"), copy, { className: "main", id: "copy" }), button(t("close"), () => $("ask-box").close())), status);
+    el("div", { className: "buttons" }, button(t("copy"), copy, { className: "main", id: "copy" }), button(t("close"), () => $("ask-box").close())), status, ...unreviewed());
   afterBox = then;
   $("ask-box").showModal();
   typed.focus();
@@ -866,7 +926,10 @@ function refresh() {
     el("h2", { tabIndex: -1 }, ...both(title)), ...nodes(),
     el("div", { className: "choices" }, ...choices.map(([w, go], i) => (i === atEnd ? testButton : button(state.on ? w.map((s) => `${i + 1}. ${s}`) : w, go, { className: list[i][2] ? "main" : "" })))),
     ...(state.on && atEnd < 0 ? [el("div", { className: "buttons" }, button(t("readAgain"), () => say(reading), { id: "read" }), button(t("stopVoice"), hush))] : []));
-  if (atEnd >= 0) drawTestButton();
+  if (atEnd >= 0) {
+    drawTestButton();
+    $("after").append(...unreviewed());
+  }
 }
 const para = (words, className = "") => el("p", { className }, ...both(words));
 
@@ -911,8 +974,8 @@ const spoken = (n) => [["video", n]];
 // 다시 보기에서도 같은 영상을 옮겨 와 보여준다. 크게 보기면 큰 판서로 덮는다
 const stage = (n) => el("div", { className: "stage" }, video, ...(use("big") ? [slide(lesson.items[n - 1].slide, 1, false, 16 / 9)] : []));
 const original = (n) => [stage(n), para(lesson.items[n - 1].line, "line"),
-  ...(use("sound") && lesson.items[n - 1].record ? [para(LANGS.map((_, i) => `[${TEXT.soundHelp[i]}] "${lesson.items[n - 1].record[i]}"`))] : []),
-  ...(lang() ? [el("p", { textContent: "번역 검토 전" })] : [])];
+  ...((use("sound") || lang()) && lesson.items[n - 1].record ? [para(LANGS.map((_, i) => `[${TEXT.soundHelp[i]}] "${lesson.items[n - 1].record[i]}"`))] : []),
+  ...unreviewed()];
 
 function reviewLine(n, next) {
   page(t("reviewTitle", n), () => [...original(n), para(t("recall"))], [...spoken(n), ["ai", t("recall")[0]]], [
@@ -953,7 +1016,7 @@ function testPage({ title, more = [], choices: list = [], buttons = [], spoken, 
   testBox.replaceChildren(heading, el("div", { id: "test-more" }, ...more),
     ...(list.length ? [el("div", { className: "choices" }, ...list)] : []),
     ...(buttons.length ? [el("div", { className: "buttons" }, ...buttons)] : []),
-    ...(lang() ? [el("p", { textContent: "번역 검토 전" })] : []),
+    ...unreviewed(),
     el("p", { id: "test-note", role: "status" }),
     el("div", { className: "buttons" }, quiet, button(t("testStop"), () => testBox.close())));
   if (!testBox.open) testBox.showModal();
@@ -1071,10 +1134,10 @@ function testKey(e) {
 
 const weekButtons = [...document.querySelectorAll("nav button")];
 function drawWeeks() {
-  $("title").textContent = lesson.title;
+  $("title").replaceChildren(...both(lesson.titles));
   weekButtons.forEach((b, i) => {
     const now = i + 1 === state.week;
-    b.replaceChildren(el("b", { textContent: `${i + 1}주차` }), WEEKS[i + 1].title, ...(now ? [el("span", { className: "now", textContent: "듣는 중" })] : []));
+    b.replaceChildren(el("b", {}, ...both(t("week", i + 1))), ...both(WEEKS[i + 1].titles), ...(now ? [el("span", { className: "now" }, ...both(t("listening")))] : []));
     if (now) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
@@ -1094,7 +1157,7 @@ function openWeek(n) {
   Object.assign(state, weeks[n]);
   save();
   video.src = lesson.video;
-  $("note").textContent = "";
+  setNote(null);
   drawWeeks();
   openLesson();
   if (!state.ended) $("start").focus();
@@ -1106,7 +1169,7 @@ function openLesson() {
   drawHelps();
   draw();
   if (state.ended) drawEnd();
-  else if (state.at) $("note").textContent = `지난번에 듣던 ${number()}번째 문장부터 이어서 들을 수 있어요.`;
+  else if (state.at) setNote(resumeNote = t("resumeNote", number()));
   fit();
 }
 
@@ -1117,6 +1180,8 @@ testButton.onclick = openTest;
 
 $("ai-on").onclick = turnOn;
 $("ai-off").onclick = turnOff;
+$("lang-en").onclick = () => pressLang(1);
+$("lang-vi").onclick = () => pressLang(2);
 $("play").onclick = $("start").onclick = toggle;
 $("prev").onclick = goBack;
 $("easy").onclick = easy;
@@ -1169,7 +1234,9 @@ document.addEventListener("keydown", (e) => {
 /* ---------- 시작 ---------- */
 
 onNoVoice = (why) => {
-  $(testBox.open ? "test-note" : "note").textContent = `${why} ${testBox.open ? "" : "AI 설명은 "}글로 보여 드려요.`;
+  const words = t(why).map((w, i) => `${w} ${t(testBox.open ? "asText" : "aiAsText")[i]}`);
+  if (testBox.open) $("test-note").replaceChildren(...both(words));
+  else setNote(words);
 };
 window.addEventListener("pagehide", hush);
 window.addEventListener("resize", () => { drawHelps(); fit(); });

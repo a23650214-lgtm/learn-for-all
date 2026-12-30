@@ -2,6 +2,7 @@
 // "옆자리 AI" 예시 강의. AI가 미리 분석해 둔 내용이 모두 여기에 있다.
 // 강의 원본(ko)은 한 글자도 고치지 않는다. 묶음은 [한국어, English, Tiếng Việt] 순서다.
 
+const TITLES = ["매출과 남는 돈의 차이", "Sales and What Is Left", "Doanh thu và số tiền còn lại"];
 const TITLE = "매출과 남는 돈의 차이";
 
 // 강의 영상과, 영상에서 그림이 바뀌는 시간(초)
@@ -126,4 +127,78 @@ const TEXT = {
   testHear: ["그 부분 다시 듣기", "Hear that part again", "Nghe lại phần đó"],
   stopVoice: ["소리 멈추기", "Stop the voice", "Dừng âm thanh"],
   readAgain: ["안내 다시 듣기", "Hear this again", "Nghe lại hướng dẫn"],
+  unreviewed: ["번역 검토 전", "Translation not checked yet", "Bản dịch chưa kiểm tra"],
+  aiMade: ["AI 설명", "AI explanation", "Giải thích của AI"],
+  todayWords: ["오늘의 말", "Today's words", "Từ hôm nay"],
+  site: ["온라인 강의실(시범)", "Online class (demo)", "Lớp học online (thử)"],
+  footer: ["AI가 미리 분석한 예시 강의로 보여주는 시범 웹입니다. 강의 내용은 가상입니다. 강의 속 교수와 목소리는 AI로 만든 가상 인물입니다.", "This is a demo website that uses sample lectures analyzed by AI in advance. The lecture content is fictional. The professor and the voices in the lectures are fictional people made with AI.", "Đây là trang web thử nghiệm dùng bài giảng mẫu đã được AI phân tích trước. Nội dung bài giảng là hư cấu. Giáo sư và giọng nói trong bài giảng là nhân vật hư cấu do AI tạo ra."],
+  lessons: ["학습목차", "Lessons", "Mục lục"],
+  week: ["{n}주차", "Week {n}", "Tuần {n}"],
+  listening: ["듣는 중", "Listening", "Đang học"],
+  start: ["강의 시작", "Start", "Bắt đầu"],
+  play: ["재생", "Play", "Phát"],
+  pause: ["멈춤", "Pause", "Dừng"],
+  prev: ["앞 문장", "Previous", "Câu trước"],
+  speedSlow: ["속도 느리게", "Speed: slow", "Tốc độ: chậm"],
+  speedNormal: ["속도 보통", "Speed: normal", "Tốc độ: vừa"],
+  speedFast: ["속도 빠르게", "Speed: fast", "Tốc độ: nhanh"],
+  full: ["전체화면", "Full screen", "Toàn màn hình"],
+  fullOff: ["전체화면 끄기", "Exit full screen", "Thoát toàn màn hình"],
+  progress: ["{n} 문장", "Sentence {n}", "Câu {n}"],
+  broken: ["영상을 불러오지 못했어요. 새로고침해 주세요.", "The video did not load. Please refresh the page.", "Không tải được video. Hãy tải lại trang."],
+  resumeNote: ["지난번에 듣던 {n}번째 문장부터 이어서 들을 수 있어요.", "You can continue from sentence {n}, where you stopped last time.", "Bạn có thể nghe tiếp từ câu {n}, chỗ bạn dừng lần trước."],
+  noVoice: ["이 브라우저에 한국어 음성이 없어요.", "This browser has no Korean voice.", "Trình duyệt này không có giọng tiếng Hàn."],
+  voiceFail: ["음성을 재생하지 못했어요.", "The voice could not be played.", "Không phát được giọng nói."],
+  aiAsText: ["AI 설명은 글로 보여 드려요.", "AI explanations are shown as text.", "Giải thích của AI được hiện bằng chữ."],
+  asText: ["글로 보여 드려요.", "It is shown as text.", "Nội dung được hiện bằng chữ."],
+  ai: ["옆자리 AI", "AI next to you", "AI cạnh bạn"],
+  aiOff: ["옆자리 AI 끄기", "Turn off", "Tắt"],
+  easy: ["쉽게", "Easy words", "Dễ hiểu"],
+  look: ["지금 화면이 뭐예요?", "What's on screen?", "Màn hình có gì?"],
+  ask: ["질문", "Question", "Câu hỏi"],
+  hint: ["강의가 막히면 [쉽게]를 누르세요. AI 설명이 여기에 나와요.", "Stuck? Press \"Easy words\".", "Nếu không hiểu, hãy nhấn \"Dễ hiểu\"."],
+  helpScreen: ["화면을 말로 설명", "Describe the screen", "Mô tả màn hình"],
+  helpScreenWhat: ["그래프와 표를 소리로 들려줘요", "Reads graphs and tables aloud", "Đọc biểu đồ và bảng thành tiếng"],
+  shortScreen: ["화면 설명", "Describe the screen", "Mô tả màn hình"],
+  helpBig: ["크게 보기", "Bigger view", "Phóng to"],
+  helpBigWhat: ["판서와 자막을 키워요", "Makes the board and captions bigger", "Làm bảng và phụ đề to hơn"],
+  helpSound: ["소리 자막", "Sound captions", "Phụ đề âm thanh"],
+  helpSoundWhat: ["녹음 소리도 글로 보여줘요", "Shows recorded sounds as text too", "Hiện cả âm thanh ghi âm bằng chữ"],
+  helpLang: ["번역 자막", "Translation", "Phụ đề dịch"],
+  helpLangWhat: ["영어나 베트남어로 함께 보여줘요", "Also shows English or Vietnamese", "Hiện thêm tiếng Anh hoặc tiếng Việt"],
+  shortEn: ["영어 자막", "English captions", "Phụ đề tiếng Anh"],
+  shortVi: ["베트남어 자막", "Vietnamese captions", "Phụ đề tiếng Việt"],
+  on: ["켬", "On", "Bật"],
+  off: ["끔", "Off", "Tắt"],
+  used: ["켜진 도움:", "Help on:", "Đang bật:"],
+  usedCount: ["{n}개", "{n} kinds", "{n} mục"],
+  none: ["없음", "none", "không có"],
+  change: ["바꾸기", "Change", "Thay đổi"],
+  fold: ["접기", "Close", "Thu gọn"],
+  unfold: ["펼치기", "Open", "Mở ra"],
+  smaller: ["자막−", "Captions −", "Phụ đề −"],
+  larger: ["자막+", "Captions +", "Phụ đề +"],
+  keyList: ["단축키", "Shortcut keys", "Phím tắt"],
+  keyHelp: ["Alt+A 옆자리 AI 켜기/끄기, 1~4 도움 켜기/끄기, Space 재생/멈춤, ← 앞 문장, E 쉽게, W 지금 화면이 뭐예요?, B 크게, + - 자막 크기, Q 질문, S AI 설명 건너뛰기, H 도움말 듣기", "Alt+A AI on/off, 1~4 help on/off, Space play/pause, ← previous, E easy words, W what's on screen?, B bigger view, + - caption size, Q question, S skip the AI explanation, H hear the help", "Alt+A bật/tắt AI, 1~4 bật/tắt trợ giúp, Space phát/dừng, ← câu trước, E dễ hiểu, W màn hình có gì?, B phóng to, + - cỡ phụ đề, Q câu hỏi, S bỏ qua giải thích của AI, H nghe hướng dẫn"],
+  keysOn: ["단축키 켬", "Shortcut keys: on", "Phím tắt: bật"],
+  keysOff: ["단축키 끔", "Shortcut keys: off", "Phím tắt: tắt"],
+  keyGuide: ["단축키 안내 듣기", "Hear the shortcut keys", "Nghe hướng dẫn phím tắt"],
 };
+
+// 늘 같은 자리에 있는 글: index.html의 id와 위의 글
+const LABELS = { site: "site", footer: "footer", "nav-title": "lessons", start: "start", prev: "prev", broken: "broken", "ai-title": "ai", "ai-off": "aiOff", easy: "easy", look: "look", ask: "ask", smaller: "smaller", larger: "larger", "key-list": "keyList", "key-help": "keyHelp", "key-guide": "keyGuide" };
+
+// 오늘의 말: 문장에 이 말이 있으면 번역과 짝지어 보여준다
+const WORDS = [
+  ["매출", "sales", "doanh thu"],
+  ["재료비", "ingredient costs", "tiền nguyên liệu"],
+  ["인건비", "labor costs", "tiền nhân công"],
+  ["남는 돈", "money left", "số tiền còn lại"],
+  ["할인 행사", "discount event", "chương trình giảm giá"],
+  ["ROI", "return on investment", "tỷ suất lợi nhuận trên vốn đầu tư"],
+  ["피크 타임", "peak time", "giờ cao điểm"],
+  ["발 벗고 나서서", "working hard and willingly", "nhiệt tình bắt tay vào làm"],
+  ["감 잡으셨죠", "you get the idea", "đã nắm được ý rồi"],
+  ["실속이 없는", "with little real gain", "không có lợi ích thực"],
+  ["손을 봐야", "must fix", "phải sửa"],
+];
