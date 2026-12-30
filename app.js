@@ -537,14 +537,22 @@ const linesOf = (item) => (item.kind === "missed" ? item.list.map((n) => lesson.
 function look() {
   readHelp("look", number());
 }
+// 지금 들은 문장. 시작한 지 3초가 안 된 문장은 아직 안 들은 것으로 보고 바로 앞 문장으로 센다 (첫 문장이면 0)
+const heardTo = () => (video.currentTime - line().time[0] >= 3 ? number() : number() - 1);
 function easy() {
-  remember("stuck", number());
-  readHelp("easy", number());
+  const n = Math.max(1, heardTo());
+  remember("stuck", n);
+  readHelp("easy", n);
 }
-// 방금까지 들은 문장 3개의 쉬운 설명. 시작한 지 3초가 안 된 문장은 아직 안 들은 것으로 본다. 막혔던 곳에는 넣지 않는다
+// 다른 문장의 쉬운 설명으로 바꾼다. 강의가 다시 시작되는 곳은 그대로다
+function easyAt(n) {
+  help = null; // 지난 설명으로 쌓지 않는다
+  readHelp("easy", n);
+}
+// 방금까지 들은 문장 3개의 쉬운 설명. 막혔던 곳에는 넣지 않는다
 function missed() {
-  const heardTo = video.currentTime - line().time[0] >= 3 ? number() : number() - 1;
-  const list = [heardTo - 2, heardTo - 1, heardTo].filter((n) => n > 0);
+  const last = heardTo();
+  const list = [last - 2, last - 1, last].filter((n) => n > 0);
   if (list.length) readHelp("missed", number(), list);
   else setNote(resumeNote = t("missedNone"));
 }
@@ -788,7 +796,11 @@ function drawChat(reading) {
       ...(table && !help.table ? [button(t("seeTable"), openTable)] : []),
       button(t("again"), () => readHelp(kind, n)),
       ...(help.table ? [button(t("resume"), () => { run(); $("play").focus(); })] : kind !== "screen" && !reading ? [button(t("resume"), run)] : []),
+      ...(kind === "easy" && n > 1 ? [button(t("easyPrev"), () => easyAt(n - 1))] : []),
+      ...(kind === "easy" && n < lesson.items.length ? [button(t("easyNext"), () => easyAt(n + 1))] : []),
     ], el("p", { role: "status" })))]));
+  // 어떤 문장을 설명하는지 교수님 말을 작게 보여준다
+  if (kind === "easy") $("help").querySelector(".ai > .what").after(el("p", { className: "said" }, ...both(t("said").map((w, i) => `${w}: "${lesson.items[n - 1].line[i]}"`))));
   if (help && help.table) $("help").querySelector(".ai > .buttons").before(drawTable(table));
 }
 
@@ -860,6 +872,7 @@ function draw() {
   const captionKey = [state.at, lang(), sound].join();
   if (captionKey !== drawnCaption) {
     drawnCaption = captionKey;
+    $("caption").scrollTop = 0;
     if ($("caption").contains(document.activeElement)) $("caption").focus(); // 누르던 [틀렸어요]가 새 자막과 함께 바뀐다
     const status = el("p", { role: "status" });
     const quote = LANGS.map((_, i) => `[${TEXT.soundHelp[i]}] "${now.record ? now.record[i] : ""}"`);
@@ -876,6 +889,7 @@ function draw() {
 // 영상 크기를 맞추고 (크게 보기에서는 영상 위에 큰 판서를 그리고), 자막이 화면 밖이나 (휴대폰에서) 옆자리 AI 창 뒤로 가지 않게 한다.
 // 자막은 늘 다 보인다. 자리가 모자라면 영상이나 판서를 줄이고, 그래도 모자라면 큰 자막을 조금 줄인다.
 // 크게 보기에서는 판서도 자막도 껐을 때보다 작아지지 않는다
+// 휴대폰에서 옆자리 AI를 켰을 때는 강의 화면이 늘 가로로 꽉 차고, 긴 자막은 자막 칸 안에서 민다
 let lowered = false;
 const sheet = () => state.on && getComputedStyle($("ai")).position === "fixed"; // 휴대폰: 아래에서 올라오는 창
 // 다 줄여도 자막이 화면에 안 들어오면 true
@@ -890,12 +904,13 @@ function fit() {
   const over = () => top(caption) + caption.offsetHeight - bottom;
   const startRoom = $("start").hidden ? 0 : $("start").offsetHeight + 20;
   const strip = use("big") ? startRoom : 0; // [강의 시작]이 판서를 가리지 않게 비우는 자리
-  box.style.height = box.style.maxHeight = caption.style.fontSize = "";
+  const phone = sheet() && window.innerWidth < 600;
+  box.style.height = box.style.maxHeight = caption.style.fontSize = caption.style.minHeight = caption.style.maxHeight = "";
   let frame = 1; // 1이면 좁은 화면의 큰 그림, 더 크면 그림 틀의 너비
   if (use("big")) {
     const [wide, tall] = [box.offsetWidth, box.offsetHeight];
     // 이보다 낮으면 판서 글자가 영상 글자보다 작아진다. 1주차 그래프와 표는 영상 글자가 작아서 더 줄여도 크다
-    const least = (["graph", "table"].includes(sceneNow()) ? 0.36 : 0.45) * Math.min(wide, (tall * 16) / 9) + strip;
+    const least = phone ? (wide * 9) / 16 + strip : (["graph", "table"].includes(sceneNow()) ? 0.36 : 0.45) * Math.min(wide, (tall * 16) / 9) + strip;
     const most = Math.max(least, wide * (wide < 500 ? 0.75 : 0.9));
     box.style.maxHeight = "none";
     const free = tall - over(); // 강의실 제목까지 다 보일 때 판서 자리
@@ -904,14 +919,21 @@ function fit() {
     const usual = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.25; // 껐을 때 자막은 1.2rem
     for (let size = parseFloat(getComputedStyle(caption).fontSize) - 1; size >= usual && over() > top($("player")); size -= 1) caption.style.fontSize = `${size}px`;
     frame = wide < 500 ? 1 : wide / (1.3 * Math.min(wide / 520, tall / 292));
-  } else if (over() > 0) box.style.height = `${Math.max(Math.min(160 + startRoom, box.offsetHeight), box.offsetHeight - over())}px`;
+  } else if (over() > 0 && !phone) box.style.height = `${Math.max(Math.min(160 + startRoom, box.offsetHeight), box.offsetHeight - over())}px`;
   // 영상이 작아서 [강의 시작]이 제목을 가리게 되면, 시작 전에만 영상 아래에 버튼 자리를 둔다
   video.style.height = !use("big") && startRoom - 20 > box.offsetHeight * 0.25 ? `calc(100% - ${startRoom}px)` : "";
-  const crowded = over() > top($("player")) + 1;
+  const title = Math.max(0, top($("player")) - 4); // 위로 밀어도 되는 높이. 강의 화면은 밀지 않는다
+  const move = playing || explaining ? Math.min(Math.max(0, over()), title) : lowered ? Math.min(window.scrollY, title) : 0;
+  const crowded = phone ? over() > move + 1 : over() > top($("player")) + 1;
+  if (phone && crowded) Object.assign(caption.style, { minHeight: 0, maxHeight: `${Math.max(30, bottom + move - top(caption))}px` });
+  caption.tabIndex = phone && crowded ? 0 : -1; // 키보드로도 자막 칸을 밀 수 있게
   $("board").hidden = !use("big"); // 영상은 판서 뒤에서 계속 나온다
   $("board").style.paddingBottom = `${strip}px`;
   $("board").replaceChildren(...(use("big") ? [slide(sceneNow(), frame, heard() && rolling && video.currentTime < line().time[1], box.offsetWidth / (box.offsetHeight - strip))] : []));
-  if (playing && over() > 0) {
+  if (phone && (playing || explaining)) {
+    if (move || lowered) window.scrollTo(0, move);
+    lowered = move > 0;
+  } else if (playing && over() > 0) {
     window.scrollTo(0, Math.min(over(), top(use("big") && !crowded ? $("player") : caption)));
     lowered = true;
   } else if (playing && lowered) {
