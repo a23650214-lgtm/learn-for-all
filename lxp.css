@@ -79,3 +79,6 @@ dialog { border-width: 1.5px; border-radius: 16px; }
 .home-words > #home-1 { border-color: var(--navy); background: var(--yellow); }
 #home .num { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--magenta); color: #FFFFFF; font-size: 1.4rem; }
 #home-foot { border-top: 1px solid var(--line); color: #4A5B60; }
+
+/* [크게 보기]의 판서는 예전 글씨체를 그대로 쓴다. 새 글씨체는 폭이 좁아서 글자가 작아 보인다 */
+#board { font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; letter-spacing: normal; }
