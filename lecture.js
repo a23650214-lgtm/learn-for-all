@@ -224,7 +224,7 @@ const TEXT = {
 };
 
 // 늘 같은 자리에 있는 글: index.html의 id와 위의 글
-const LABELS = { site: "site", "go-home": "goHome", "tour-off": "tourOff", footer: "footer", "nav-title": "lessons", start: "start", prev: "prev", next: "next", broken: "broken", "ai-title": "ai", "ai-off": "aiOff", easy: "easy", missed: "missed", look: "look", ask: "ask", more: "more", smaller: "smaller", larger: "larger", "key-list": "keyList", "key-help": "keyHelp", "key-guide": "keyGuide" };
+const LABELS = { site: "site", "tour-off": "tourOff", footer: "footer", "nav-title": "lessons", start: "start", prev: "prev", next: "next", broken: "broken", "ai-title": "ai", "ai-off": "aiOff", easy: "easy", missed: "missed", look: "look", ask: "ask", more: "more", smaller: "smaller", larger: "larger", "key-list": "keyList", "key-help": "keyHelp", "key-guide": "keyGuide" };
 
 // 오늘의 말: 문장에 이 말이 있으면 번역과 짝지어 보여준다
 const WORDS = [

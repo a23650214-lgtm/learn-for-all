@@ -283,6 +283,8 @@ function drawLabels() {
   if (labeled === lang()) return;
   labeled = lang();
   for (const [id, key] of Object.entries(LABELS)) label(id, key);
+  const [name, ...tr] = both(t("goHome"));
+  $("go-home").replaceChildren(name.slice(0, 2), el("span", { className: "rest" }, name.slice(2)), ...tr); // 왼쪽 띠에서는 "처음"만 보인다
   // 번역을 켜면 버튼 글을 그대로 읽게 한다. 그래야 두 언어를 각각 맞는 발음으로 읽는다
   for (const [id, name] of [["smaller", "자막 작게"], ["larger", "자막 크게"]]) {
     if (lang()) $(id).removeAttribute("aria-label");
@@ -1318,9 +1320,11 @@ function showHome(value) {
   home = value;
   $("home").hidden = !home;
   $("class").hidden = $("footer").hidden = $("title").hidden = home;
-  $("site").hidden = !home;
-  if (home) $("home").append($("langs"));
-  else $("ai-on").after($("langs"));
+  document.body.classList.toggle("at-home", home);
+  if (home) $("go-home").setAttribute("aria-current", "page");
+  else $("go-home").removeAttribute("aria-current");
+  if (home) $("home").append($("langs"), $("go-home"));
+  else $("ai-on").after($("langs"), $("go-home"));
   window.scrollTo(0, 0);
   drawHome();
   fit();

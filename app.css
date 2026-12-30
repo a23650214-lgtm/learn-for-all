@@ -264,7 +264,8 @@ textarea { display: block; width: 100%; margin: 0.25rem 0 0.9rem; padding: 0.6re
 /* 강의 화면 맨 위 왼쪽 */
 #go-home { position: absolute; top: 0.3rem; left: 0.75rem; width: 7.5rem; min-height: 40px; padding: 0.1rem 0.4rem; border-color: var(--cream); background: var(--navy); color: var(--cream); }
 #go-home:focus-visible { outline-color: var(--yellow); }
-header:has(#site[hidden]) { min-height: 3.1rem; padding-inline-start: 9.2rem; }
+body:not(.at-home) header { min-height: 3.1rem; padding-inline-start: 9.2rem; }
+.at-home #go-home { display: none; }
 
 /* 처음 안내 */
 #tour { position: sticky; z-index: 3; top: 0; display: flex; align-items: center; gap: 1rem; padding: 0.6rem 1rem; background: var(--navy); color: var(--cream); border-top: 2px solid var(--cream); }
@@ -286,7 +287,8 @@ header:has(#site[hidden]) { min-height: 3.1rem; padding-inline-start: 9.2rem; }
   #home .num { width: 1.5rem; font-size: 1.6rem; }
   #home b { font-size: 1.1rem; }
   #go-home { top: 0.2rem; left: 0.4rem; width: auto; }
-  header:has(#site[hidden]) { padding: 3rem 0.6rem 0.3rem; }
+  body:not(.at-home) header { gap: 0 0.6rem; padding: 3rem 0.6rem 0.3rem; }
+  body:not(.at-home) header p { min-height: 0; padding: 0; font-size: 0.85rem; }
   #tour { gap: 0.5rem; padding: 0.4rem 0.6rem; }
   #tour-text { font-size: 1.2rem; }
   #tour-off { width: 6rem; padding: 0.2rem; }

@@ -1,0 +1,81 @@
+/* 대학 학습 사이트처럼 보이게 하는 옷. app.css 다음에 불러온다. 이 파일만 빼면 예전 모습으로 돌아간다 */
+@import url("fonts/pretendard.css"); /* 글씨체도 이 웹 안에 있다. 다른 서버에서 받지 않는다 */
+:root { --cream: #FFFFFF; --page: #FCFCFC; --side: #F5F5F5; --line: #DDE1E3; }
+body { background: var(--page); font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; letter-spacing: -0.01em; }
+#room { background: var(--page); }
+button { border-width: 1.5px; border-radius: 10px; }
+header { align-items: center; min-height: 3.4rem; background: #FFFFFF; color: var(--navy); border-bottom: 1px solid var(--line); }
+header p { color: #4A5B60; }
+#langs { top: 0.45rem; }
+#langs button { border-color: #7C8A8D; background: #FFFFFF; color: var(--navy); border-radius: 999px; padding-inline: 0.9rem; }
+#langs button[aria-pressed="true"] { border-color: var(--navy); background: var(--yellow); }
+#langs :focus-visible { outline-color: var(--teal); }
+footer { color: #4A5B60; }
+
+/* 왼쪽 목차 */
+nav { background: var(--side); border-color: var(--line); }
+nav h2 { padding: 0.35rem 0.5rem; font-size: 1.02rem; }
+nav button { margin-bottom: 0.25rem; padding: 0.55rem 0.7rem; border: 0; border-radius: 10px; background: transparent; line-height: 1.4; }
+nav button:hover { background: #E9ECEC; text-decoration: none; }
+nav button[aria-current] { border: 0; background: #FFFFFF; box-shadow: 0 0 0 1.5px var(--teal); }
+
+/* 강의 영상 */
+#player { border-radius: 14px; }
+#track { height: 24px; border-block: 1px solid #5E7478; }
+.bar { gap: 0.45rem; padding: 0.5rem 0.7rem; }
+.bar button { border-color: #8FA3AE; }
+#test-on { border-radius: 999px; padding-inline: 1.1rem; }
+
+/* 옆자리 AI 창 */
+#ai { overflow: hidden; border: 1.5px solid var(--navy); border-radius: 14px; }
+.ai-top { padding: 0.55rem 0.8rem; }
+.ai { border-radius: 12px; }
+.used, #helps, #helps > details, #switches button { border-color: var(--line); }
+#switches button { border-radius: 0; }
+dialog { border-width: 1.5px; border-radius: 16px; }
+
+@media (min-width: 1100px) {
+  /* 맨 왼쪽 세로 띠 */
+  body { padding-inline-start: 72px; }
+  body::before { content: ""; position: fixed; z-index: 2; inset: 0 auto 0 0; width: 72px; background: var(--teal) url("logo-icon.svg") center 14px / 44px no-repeat; }
+  header { padding: 0.4rem 15rem 0.4rem 1.2rem; }
+  header h1 { display: flex; align-items: center; gap: 0.6rem; }
+  header h1::before { content: ""; flex: none; width: 34px; height: 34px; border-radius: 9px; background: var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Ccircle cx='17' cy='17' r='9.5' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M14.5 12.5v9l7-4.5z' fill='white'/%3E%3C/svg%3E") center / cover; }
+  nav { min-height: calc(100vh - 3.4rem); border-inline-end: 1px solid var(--line); }
+  #class { grid-template-columns: 12.2rem minmax(0, 1fr); }
+  #room { gap: 1rem; padding: 0.9rem 3.8rem 0 1.1rem; }
+  #room.with-ai { padding-inline-end: 0.8rem; }
+  #ai { height: calc(100vh - var(--head, 3.4rem) - 1.8rem); }
+  #slide { max-height: calc(100vh - 17rem); }
+}
+@media (max-width: 599px), (max-width: 900px) and (min-height: 521px) {
+  header { min-height: 0; }
+  #langs { top: 0.25rem; }
+  #langs button { padding-inline: 0.45rem; }
+  #ai { border-inline: 0; border-bottom: 0; border-radius: 14px 14px 0 0; }
+  .ai-top { padding: 0.35rem 0.4rem; }
+  .bar { gap: 0.2rem; padding: 0.35rem 0.25rem; }
+}
+
+/* 자홍색 띠와 [처음 화면] */
+:root { --magenta: #A3155C; --magenta-dark: #7F1049; }
+#go-home { border-color: #7C8A8D; border-radius: 999px; background: #FFFFFF; color: var(--navy); }
+#go-home:focus-visible { outline-color: var(--teal); }
+@media (min-width: 1100px) {
+  body::before { background-color: var(--magenta); }
+  body:not(.at-home) header { min-height: 3.4rem; padding-inline-start: 1.2rem; }
+  #go-home, .at-home #go-home { position: fixed; z-index: 3; top: 72px; left: 6px; display: block; width: 60px; min-height: 60px; padding: 0.4rem 0; border: 0; border-radius: 10px; background: transparent; color: #FFFFFF; font-size: 1rem; line-height: 1.2; }
+  #go-home::before { content: ""; display: block; height: 28px; margin-bottom: 2px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3 3 10.5V20a1 1 0 0 0 1 1h5.5v-6h5v6H20a1 1 0 0 0 1-1v-9.5z' fill='white'/%3E%3C/svg%3E") center / 28px no-repeat; }
+  #go-home .rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #go-home .tr { font-size: 0.75rem; line-height: 1.15; }
+  #go-home:hover, .at-home #go-home { background: var(--magenta-dark); }
+  #go-home:focus-visible { outline: 3px solid #FFFFFF; outline-offset: -1px; }
+  #home { min-height: calc(100vh - var(--head, 3.4rem)); }
+}
+
+/* 첫 화면 */
+.home-words > button { border-color: #7C8A8D; border-radius: 14px; background: #FFFFFF; color: var(--navy); }
+.home-words > button:hover { border-color: var(--navy); }
+.home-words > #home-1 { border-color: var(--navy); background: var(--yellow); }
+#home .num { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--magenta); color: #FFFFFF; font-size: 1.4rem; }
+#home-foot { border-top: 1px solid var(--line); color: #4A5B60; }
