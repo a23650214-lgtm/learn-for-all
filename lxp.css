@@ -202,3 +202,11 @@ button.pick[aria-pressed="true"] { border-color: var(--teal); background: #FFF6D
 
 /* [크게 보기]의 판서는 예전 글씨체를 그대로 쓴다. 새 글씨체는 폭이 좁아서 글자가 작아 보인다 */
 #board { font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; letter-spacing: normal; }
+
+/* 화면이 좁으면 내 강의실의 [옆자리 AI]를 맨 아래 가로 버튼으로 둔다. 강의 제목을 가리지 않고, 끝까지 내리면 목록도 다 보인다 */
+@media (max-width: 1099px) {
+  #guide-on { top: auto; bottom: 0; left: 0; width: 100%; min-height: 56px; padding: 0.4rem; border-width: 2px 0 0; border-radius: 0; writing-mode: horizontal-tb; }
+  #guide-on img { margin: 0 0.4rem 0 0; }
+  .room:not(.with) > main { padding-bottom: 5.5rem; }
+  #home { scroll-padding-bottom: 5rem; }
+}
