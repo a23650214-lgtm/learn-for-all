@@ -47,6 +47,8 @@
     on: ["켜진 도움", "Help on", "Đang bật"],
     none: ["없음", "none", "không có"],
     change: ["바꾸기", "Change", "Thay đổi"],
+    change2: ["누르면 바꿀 수 있어요", "Press to change", "Nhấn để thay đổi"],
+    nextUp: ["다음 강의 들으러 가기", "Go to the next lecture", "Vào bài tiếp theo"],
     off: ["옆자리 AI 끄기", "Turn off", "Tắt"],
     week: ["{n}주차", "Week {n}", "Tuần {n}"],
     unrev: ["번역 검토 전", "Translation not checked yet", "Bản dịch chưa kiểm tra"],
@@ -172,7 +174,9 @@
       field("sid", "id", "text"), pw, go, el("p", { id: "login-note", role: "alert" }),
       txt("p", "noLogin", { className: "small" }),
       el("button", { type: "button", id: "helper", "aria-keyshortcuts": "Alt+A", onclick: () => openPicks() }, el("img", { src: "logo-icon.svg", alt: "", width: 52, height: 52 }),
-        el("span", { className: "pw" }, el("b", {}, ...both(W.ask)), el("span", { className: "what" }, ...both(W.askWhat)))),
+        el("span", { className: "pw" }, ...(PICKS.some((p) => p.is() && !p.tag)
+          ? [el("b", {}, ...both(W.on)), el("span", { className: "what" }, PICKS.filter((p) => p.is()).map((p) => (p.name.length > 1 ? el2(p.name) : p.name[0])).join(", ")), el("span", { className: "what" }, ...both(W.change2))]
+          : [el("b", {}, ...both(W.ask)), el("span", { className: "what" }, ...both(W.askWhat))]))),
       txt("p", "space", { className: "small" }), ...(lang() ? [txt("p", "unrev", { className: "small" })] : []));
   }
   const guided = () => state.on && (state.screen || first);
@@ -302,7 +306,7 @@
     if (n === state.week) openLesson();
     else openWeek(n);
     cover(false);
-    if (first) open = false; // 처음 온 사람에게는 버튼을 적게 보여준다
+    if (state.on) open = false; // 도움은 이미 골랐으니 목록을 접어 둔다. [바꾸기]로 펼친다
     drawHelps();
     draw();
     fit();
@@ -375,7 +379,8 @@
   new MutationObserver(() => {
     const after = $("after");
     if (after.hidden || !state.ended || !after.firstChild || $("to-room")) return;
-    after.append(el("div", { className: "buttons" }, btn("room", goRoom, { id: "to-room" })));
+    const n = nextWeek();
+    after.append(el("div", { className: "buttons" }, ...(n ? [el("button", { type: "button", className: "main", id: "to-next", onclick: () => goLecture(n) }, ...both(W.nextUp.map((x, i) => `${x}: ${WEEKS[n].titles[i]}`)))] : []), btn("room", goRoom, { id: "to-room" })));
   }).observe($("after"), { childList: true, attributes: true, attributeFilter: ["hidden"] });
 
   /* ---------- 키보드: 이 두 화면에서는 강의 단축키를 쓰지 않는다 ---------- */
@@ -400,6 +405,14 @@
     act();
   }, true);
   const doorWords = () => `옆자리 AI예요. 로그인부터 도와드릴게요. 필요한 도움의 번호를 누르세요. ${PICKS.map((p, i) => `${i + 1}번, ${i === 3 ? "영어 자막" : i === 4 ? "베트남어 자막" : p.name[0]}.`).join(" ")} 다 골랐으면 Enter를 누르세요. 로그인으로 가요.`;
+
+  // 강의 화면의 언어 버튼에도 [한국어]를 둔다
+  const korean = el("button", { type: "button", id: "lang-ko", lang: "ko", textContent: "한국어", onclick: () => { if (lang()) pressLang(state.lang); mark(); } });
+  $("langs").prepend(korean);
+  const mark = () => korean.setAttribute("aria-pressed", String(!lang()));
+  new MutationObserver(mark).observe($("lang-vi"), { attributes: true, attributeFilter: ["aria-pressed"] });
+  new MutationObserver(mark).observe($("lang-en"), { attributes: true, attributeFilter: ["aria-pressed"] });
+  mark();
 
   hush();
   goDoor();
