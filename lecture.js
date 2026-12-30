@@ -130,6 +130,24 @@ const TEXT = {
   testHear: ["그 부분 다시 듣기", "Hear that part again", "Nghe lại phần đó"],
   stopVoice: ["소리 멈추기", "Stop the voice", "Dừng âm thanh"],
   readAgain: ["안내 다시 듣기", "Hear this again", "Nghe lại hướng dẫn"],
+  // 첫 화면
+  goHome: ["처음 화면", "First screen", "Màn hình đầu"],
+  homeTitle: ["혼자 듣는 강의, 옆에서 도와드릴게요", "Studying alone? We are right beside you", "Học một mình? Chúng tôi ở ngay bên cạnh bạn"],
+  homeLead: ["강의를 듣다 막히면 바로 설명해 주는 시범 웹이에요.", "This is a demo website that explains things right away when you get stuck in a lecture.", "Đây là trang web thử nghiệm, giải thích ngay khi bạn gặp chỗ khó trong bài giảng."],
+  homeGo: ["강의 들으러 가기", "Go to the lecture", "Vào nghe bài giảng"],
+  homeResume: ["이어서 듣기", "Continue listening", "Nghe tiếp"],
+  homeTour: ["처음이에요, 천천히 알려 주세요", "I'm new here, please show me slowly", "Tôi mới dùng lần đầu, hãy chỉ từ từ"],
+  homeTourWhat: ["누를 곳을 하나씩 보여 드려요", "We show you what to press, one step at a time", "Chúng tôi chỉ từng nút cần nhấn"],
+  homeTry: ["30초만 체험해 볼게요", "I'll try it for just 30 seconds", "Tôi muốn thử 30 giây"],
+  homeTryWhat: ["\"이게 이렇게 올라가죠?\" 장면을 바로 들어 봐요", "Listen right away to the scene \"this goes up like this, right?\"", "Nghe ngay cảnh \"cái này tăng lên như thế này, đúng không?\""],
+  homeTip: ["숫자 키 1, 2, 3을 눌러도 돼요. Space를 누르면 이 화면을 읽어 드려요. 전화로 도움받을 때는 번호만 따라 누르세요.", "You can also press the number keys 1, 2, 3. Press Space to hear this screen read aloud in Korean. If someone is helping you by phone, just press the number they say.", "Bạn cũng có thể nhấn phím số 1, 2, 3. Nhấn Space để nghe đọc màn hình này bằng tiếng Hàn. Khi được giúp qua điện thoại, chỉ cần nhấn theo số."],
+  homeFoot: ["가상의 예시 강의를 AI가 미리 분석해 보여 드려요.", "This shows made-up sample lectures that AI analyzed in advance.", "Trang này dùng bài giảng mẫu hư cấu đã được AI phân tích trước."],
+  tour1: ["노란 [옆자리 AI] 버튼을 누르세요.", "Press the yellow [옆자리 AI] button.", "Hãy nhấn nút màu vàng [옆자리 AI]."],
+  tour2: ["[강의 시작]을 누르세요.", "Press [Start].", "Hãy nhấn [Bắt đầu]."],
+  tour3: ["말이 어려우면 [쉽게]를 누르세요.", "If the words are hard, press [Easy words].", "Nếu lời giảng khó, hãy nhấn [Dễ hiểu]."],
+  tour4: ["잘하셨어요! 이제 편하게 들으세요.", "Well done! Now enjoy the lecture.", "Bạn làm tốt lắm! Bây giờ hãy thoải mái nghe nhé."],
+  tourOff: ["안내 그만 보기", "Close this guide", "Đóng hướng dẫn"],
+  tryDone: ["이렇게 옆에서 도와드려요. 다른 버튼도 눌러 보세요.", "This is how we help you. Try the other buttons too.", "Chúng tôi giúp bạn như thế này. Hãy thử nhấn các nút khác nữa."],
   unreviewed: ["번역 검토 전", "Translation not checked yet", "Bản dịch chưa kiểm tra"],
   aiMade: ["AI 설명", "AI explanation", "Giải thích của AI"],
   todayWords: ["오늘의 말", "Today's words", "Từ hôm nay"],
@@ -206,7 +224,7 @@ const TEXT = {
 };
 
 // 늘 같은 자리에 있는 글: index.html의 id와 위의 글
-const LABELS = { site: "site", footer: "footer", "nav-title": "lessons", start: "start", prev: "prev", next: "next", broken: "broken", "ai-title": "ai", "ai-off": "aiOff", easy: "easy", missed: "missed", look: "look", ask: "ask", more: "more", smaller: "smaller", larger: "larger", "key-list": "keyList", "key-help": "keyHelp", "key-guide": "keyGuide" };
+const LABELS = { site: "site", "go-home": "goHome", "tour-off": "tourOff", footer: "footer", "nav-title": "lessons", start: "start", prev: "prev", next: "next", broken: "broken", "ai-title": "ai", "ai-off": "aiOff", easy: "easy", missed: "missed", look: "look", ask: "ask", more: "more", smaller: "smaller", larger: "larger", "key-list": "keyList", "key-help": "keyHelp", "key-guide": "keyGuide" };
 
 // 오늘의 말: 문장에 이 말이 있으면 번역과 짝지어 보여준다
 const WORDS = [
