@@ -45,7 +45,7 @@ main { min-width: 0; grid-column: 1; grid-row: 1; }
 /* 온라인 강의 재생기 */
 #note { margin: 0 0 0.4rem; }
 #note:empty { display: none; }
-#player { overflow: hidden; border-radius: 6px; background: var(--navy); color: var(--cream); }
+#player { display: flex; flex-direction: column; overflow: hidden; border-radius: 6px; background: var(--navy); color: var(--cream); }
 .slide { display: block; width: 100%; height: 100%; background: var(--navy); }
 .slide text { fill: var(--cream); font-weight: 700; text-anchor: middle; }
 video { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -58,10 +58,11 @@ video { display: block; width: 100%; height: 100%; object-fit: contain; }
 #slide #start:focus-visible { outline: 5px solid var(--navy); outline-offset: 5px; box-shadow: 0 0 0 5px var(--cream), 0 0 0 14px var(--cream); }
 #slide #broken { display: grid; place-items: center; margin: 0; padding: 1rem; background: var(--navy); color: var(--cream); font-size: 1.3rem; font-weight: 700; text-align: center; }
 #slide { position: relative; aspect-ratio: 16 / 9; width: 100%; max-height: calc(100vh - 15rem); }
-#track { height: 10px; border-block: 2px solid var(--cream); }
+#track { order: 1; height: 28px; border-block: 2px solid var(--cream); cursor: pointer; }
+#track:focus-visible { outline-color: var(--yellow); outline-offset: -6px; box-shadow: inset 0 0 0 8px var(--navy); }
 #track div { height: 100%; background: var(--yellow); }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; }
-.bar button { min-height: 44px; padding: 0.2rem 0.8rem; border-color: var(--cream); background: var(--navy); color: var(--cream); }
+.bar { order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; }
+.bar button { min-height: 44px; padding: 0.2rem 0.5rem; border-color: var(--cream); background: var(--navy); color: var(--cream); }
 .bar button.main { min-width: 5.4rem; border-color: var(--yellow); background: var(--yellow); color: var(--navy); }
 .bar button:disabled { border-style: dashed; cursor: not-allowed; }
 .bar :focus-visible { outline-color: var(--yellow); }
@@ -104,9 +105,8 @@ video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .switch::before { content: ""; display: block; width: 0.8rem; height: 0.8rem; margin: 0.14rem; border-radius: 50%; background: var(--navy); }
 [aria-checked="true"] .switch { background: var(--yellow); }
 [aria-checked="true"] .switch::before { margin-inline-start: 1.4rem; }
-#ai-buttons { display: grid; flex: none; grid-template-columns: auto 1fr auto; gap: 0.35rem; padding: 0.5rem 0.7rem; }
-#ai-buttons button { padding: 0.2rem 0.6rem; }
-#ai-buttons #look { padding: 0.2rem; }
+#ai-buttons { display: grid; flex: none; grid-template-columns: 1.4fr 1fr; gap: 0.35rem; padding: 0.5rem 0.7rem; }
+#ai-buttons button { padding: 0.2rem 0.4rem; }
 #help { flex: 1; min-height: 6rem; overflow: auto; padding: 0.5rem 0.7rem 0; }
 #help details { margin-bottom: 0.5rem; }
 summary { min-height: 2rem; cursor: pointer; font-weight: 700; }
@@ -119,6 +119,16 @@ summary { min-height: 2rem; cursor: pointer; font-weight: 700; }
 .ai .say.tr { font-weight: 400; }
 .ai .buttons { gap: 0.4rem; margin: 0.4rem 0 0; }
 .ai .buttons button { padding: 0.25rem 0.7rem; }
+/* 번역이 켜져 있어도 AI 설명이 한 번에 다 보이게 */
+#help :is(summary, .what) .tr { display: inline; margin-inline-start: 0.4em; font-size: 0.75rem; }
+.ai:has(.say.tr) .say { font-size: 1.05rem; line-height: 1.36; }
+.ai .buttons .tr { font-size: 0.75rem; line-height: 1.2; }
+.ai .buttons:has(.tr) { gap: 0.3rem; margin-top: 0.15rem; }
+.ai .buttons:has(.tr) button { min-height: 44px; padding: 0.05rem 0.4rem; line-height: 1.3; }
+.ai:has(.say.tr) { padding: 0.35rem 0.7rem; }
+.ai .mark .tr { font-size: 0.7rem; }
+#ai .used .tr { font-size: 0.7rem; line-height: 1.15; }
+.ai:has(.say.tr) p { margin-bottom: 0.15rem; }
 table { width: 100%; margin: 0.5rem 0; border-collapse: collapse; background: var(--cream); font-size: 1.05rem; }
 caption { padding: 0.2rem 0; font-weight: 700; text-align: start; }
 th, td { padding: 0.3rem 0.5rem; border: 1px solid var(--navy); text-align: start; }
@@ -181,25 +191,33 @@ textarea { display: block; width: 100%; margin: 0.25rem 0 0.9rem; padding: 0.6re
   #ai:has(#helps[hidden]) #help:not(:has(.ai)) { display: none; } /* 지난 설명은 [바꾸기]를 누르면 보인다 */
   #slide #start { padding: 0.1rem 1rem; font-size: 1.15rem; }
   header { padding: 0.3rem 0.6rem; }
-  header p { min-height: 2.3rem; padding-inline-end: 10.4rem; line-height: 1.25; }
+  header p { min-height: 2.3rem; padding-inline-end: 10.8rem; line-height: 1.2; }
   #langs { top: 0.2rem; right: 0.4rem; gap: 0.3rem; }
-  #langs button { padding: 0.1rem 0.45rem; font-size: 0.95rem; }
-  header p { font-size: 0.88rem; }
-  /* 번역이 붙어도 버튼이 한 줄에 들어가게 */
-  .bar:has(.tr, .long) { display: grid; grid-template-columns: repeat(4, auto); }
-  .bar:has(.tr) button { padding-inline: 0.05rem; }
-  .bar .tr { font-size: 0.68rem; line-height: 1.15; }
-  .bar .tr, .bar:has(.tr, .long) button { white-space: normal; }
-  .bar:has(.tr, .long) p { grid-column: 1 / -1; }
-  .bar p .tr { display: inline; margin-inline-start: 0.6em; }
+  #langs button { padding: 0.1rem 0.35rem; }
+  header p:has(.tr) { font-size: 0.88rem; }
+  /* 버튼 5개와 문장 번호를 두 줄로 */
+  .bar { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); }
+  .bar > * { grid-column: span 6; }
+  .bar #play, .bar #next { grid-column: span 7; }
+  .bar #speed { grid-column: span 8; }
+  #player .bar .tr { font-size: 0.72rem; line-height: 1.15; }
+  #player .bar p .tr { font-size: 0.66rem; white-space: nowrap; }
   .ai-top, .ai-top button { white-space: nowrap; }
   .ai-top .tr, #ai-buttons .tr { font-size: 0.75rem; }
   #ai-buttons:has(.tr) { padding: 0.4rem; }
   #ai-buttons:has(.tr) button { padding: 0.15rem 0.35rem; }
   .words p:first-child .tr { display: inline; margin-inline-start: 0.5em; }
   .with-ai.bigger #slide { aspect-ratio: 16 / 9; }
+  /* 크게 보기에서는 자막 자리가 넓도록 [바꾸기]를 AI 버튼 둘째 줄 끝에 둔다 */
+  .with-ai.bigger #ai:has(#helps[hidden]) #ai-buttons { display: flex; flex-wrap: wrap; }
+  .with-ai.bigger #ai:has(#helps[hidden]) #ai-buttons button { flex: 1 1 auto; }
+  .with-ai.bigger #ai:has(#helps[hidden]) #ai-buttons #missed { flex-basis: 45%; }
+  .with-ai.bigger #ai:has(#helps[hidden]) #ai-buttons::after { content: ""; flex: 0 0 4.4rem; }
+  .with-ai.bigger #ai:has(#helps[hidden]) .used { position: absolute; right: 0.4rem; bottom: 0.4rem; padding: 0; border: 0; }
+  .with-ai.bigger #ai:has(#helps[hidden]) .used p { display: none; }
+  .with-ai.bigger #ai:has(#helps[hidden]) .used button { width: 4.4rem; padding: 0.15rem 0; line-height: 1.25; }
   .bar { gap: 0.2rem; padding: 0.35rem 0.25rem; }
-  .bar button { flex: 1 1 auto; padding: 0.2rem 0.1rem; white-space: nowrap; }
+  .bar button { padding: 0.2rem 0.1rem; }
   .bar button.main { min-width: 0; }
   .bar p { flex-basis: 100%; margin: 0; text-align: center; line-height: 1.2; }
   .icon { margin-inline-end: 0.25em; }

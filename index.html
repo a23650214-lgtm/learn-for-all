@@ -6,7 +6,7 @@
 <title>온라인 강의실(시범)</title>
 <!-- ?v= 뒤의 글자는 app.css, app.js, lecture.js, lessons.js를 고칠 때마다 바꾼다. 안 바꾸면 브라우저가 예전 파일을 섞어 쓴다 -->
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="app.css?v=e6a0afd2">
+<link rel="stylesheet" href="app.css?v=d0f4a5d6">
 </head>
 <body>
 <header>
@@ -34,6 +34,7 @@
         <section id="help" aria-label="AI 설명" tabindex="0"></section>
         <div id="ai-buttons">
           <button type="button" id="easy" class="main">쉽게</button>
+          <button type="button" id="missed">방금 놓쳤어요</button>
           <button type="button" id="look">지금 화면이 뭐예요?</button>
           <button type="button" id="ask">질문</button>
         </div>
@@ -48,7 +49,7 @@
             </div>
             <details>
               <summary id="key-list">단축키</summary>
-              <p id="key-help">Alt+A 옆자리 AI 켜기/끄기, 1~4 도움 켜기/끄기, Space 재생/멈춤, ← 앞 문장, E 쉽게, W 지금 화면이 뭐예요?, B 크게, + - 자막 크기, Q 질문, S AI 설명 건너뛰기, H 도움말 듣기</p>
+              <p id="key-help">Alt+A 옆자리 AI 켜기/끄기, 1~4 도움 켜기/끄기, Space 재생/멈춤, ← 앞 문장, → 다음 문장, E 쉽게, R 방금 놓쳤어요, W 지금 화면이 뭐예요?, B 크게, + - 자막 크기, Q 질문, S AI 설명 건너뛰기, H 도움말 듣기</p>
               <div class="buttons">
                 <button type="button" id="keys"></button>
                 <button type="button" id="key-guide">단축키 안내 듣기</button>
@@ -69,14 +70,16 @@
             <button type="button" id="start" class="main">강의 시작</button>
             <p id="broken" role="alert" hidden>영상을 불러오지 못했어요. 새로고침해 주세요.</p>
           </div>
-          <div id="track" role="progressbar" aria-label="들은 만큼" aria-valuemin="0" aria-valuemax="100"><div></div></div>
           <div class="bar">
             <button type="button" id="play" class="main"></button>
             <button type="button" id="prev">앞 문장</button>
+            <button type="button" id="next">다음 문장</button>
             <button type="button" id="speed"></button>
             <button type="button" id="full">전체화면</button>
             <p id="progress"></p>
           </div>
+          <!-- 도움 4개 다음 Tab이 [재생]으로 가도록 버튼 뒤에 둔다. 화면에서는 버튼 위에 보인다 -->
+          <div id="track" role="slider" tabindex="0" aria-valuemin="1"><div></div></div>
         </div>
         <section id="caption" aria-label="자막" tabindex="-1"></section>
       </div>
@@ -104,8 +107,8 @@
 <dialog id="test" aria-labelledby="test-title"></dialog>
 
 <noscript>브라우저의 자바스크립트를 켜 주세요.</noscript>
-<script src="lecture.js?v=e6a0afd2"></script>
-<script src="lessons.js?v=e6a0afd2"></script>
-<script src="app.js?v=e6a0afd2"></script>
+<script src="lecture.js?v=d0f4a5d6"></script>
+<script src="lessons.js?v=d0f4a5d6"></script>
+<script src="app.js?v=d0f4a5d6"></script>
 </body>
 </html>

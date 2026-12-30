@@ -173,7 +173,7 @@ function tick() {
   const at = sentenceAt(now);
   if (at !== state.at) {
     state.at = at;
-    if (state.on && open && Date.now() - touched > 8000 && !$("helps").contains(document.activeElement)) openHelps(false);
+    if (state.on && open && Date.now() - touched > 8000 && !$("helps").querySelector(":focus-visible")) openHelps(false);
     save();
   }
   const key = [at, sceneNow(), heard()].join();
@@ -206,11 +206,12 @@ function say(parts, done = () => {}) {
   const later = (f, ms) => { clearTimeout(timer); timer = setTimeout(() => { if (mine === turn) f(); }, ms); };
   const rate = SPEEDS[state.speed][1];
   // 브라우저 회사의 인터넷 음성은 긴 글을 읽다가 끊길 수 있어서 짧게 나눈다
-  const list = parts.flatMap(([voice, text]) => (voice === "ai" && korean() && !korean().localService ? text.match(/.{1,45}(?=\s|$)/g).map((s) => [voice, s.trim()]) : [[voice, text]]));
+  const list = parts.flatMap(([voice, text, line]) => (voice === "ai" && korean() && !korean().localService ? text.match(/.{1,45}(?=\s|$)/g).map((s) => [voice, s.trim(), line]) : [[voice, text, line]]));
   const next = () => {
     if (mine !== turn) return;
     if (!list.length) { speaking = explaining = false; clearTimeout(timer); done(); return; }
-    const [voice, text] = list.shift();
+    const [voice, text, line] = list.shift();
+    if (line !== undefined) bringUp($("help").querySelectorAll(".ai .say:not(.tr)")[line]); // 읽는 줄이 보이게
     let over = false;
     const end = () => { if (!over && mine === turn) { over = true; next(); } };
     if (voice === "video") {
@@ -297,7 +298,7 @@ function drawHelps() {
   $("fold").setAttribute("aria-expanded", String(!folded));
   const used = HELPS.map((h) => h.short()).filter(Boolean);
   const names = LANGS.map((_, i) => used.map((words) => words[i]).join(", "));
-  $("used").replaceChildren(...both(t("used").map((w, i) => `${w} ${sheet() && used.length > 1 ? t("usedCount", used.length)[i] : names[i] || t("none")[i]}`))); // 휴대폰에서는 한 줄로
+  $("used").replaceChildren(...both(t("used").map((w, i) => `${w} ${(sheet() && used.length > 1) || (lang() && used.length > 2) ? t("usedCount", used.length)[i] : names[i] || t("none")[i]}`))); // 휴대폰이거나 번역까지 붙어 길면 한 줄로
   label("change", open ? "fold" : "change");
   if (lang()) $("change").removeAttribute("aria-label");
   else $("change").setAttribute("aria-label", `도움 목록 ${open ? "접기" : "바꾸기"}`);
@@ -414,7 +415,7 @@ function announce(text) {
   say([["ai", text]], () => { if (comeBack) run(); else draw(); });
   draw();
 }
-const KEY_GUIDE = "알트와 A는 옆자리 AI 켜고 끄기, 숫자 1은 화면을 말로 설명, 2는 크게 보기, 3은 소리 자막, 4는 번역 자막이에요. 스페이스는 재생과 멈춤, 왼쪽 화살표는 앞 문장, E는 쉽게, W는 지금 화면 설명, B는 크게, 더하기와 빼기는 자막 크기, Q는 질문, S는 AI 설명 건너뛰기, H는 도움말 듣기예요.";
+const KEY_GUIDE = "알트와 A는 옆자리 AI 켜고 끄기, 숫자 1은 화면을 말로 설명, 2는 크게 보기, 3은 소리 자막, 4는 번역 자막이에요. 스페이스는 재생과 멈춤, 왼쪽 화살표는 앞 문장, 오른쪽 화살표는 다음 문장, E는 쉽게, R은 방금 놓쳤어요, W는 지금 화면 설명, B는 크게, 더하기와 빼기는 자막 크기, Q는 질문, S는 AI 설명 건너뛰기, H는 도움말 듣기예요.";
 
 /* ---------- 강의 듣기 ---------- */
 
@@ -429,11 +430,11 @@ function fold() {
   if (help) past.push(help);
   help = null;
 }
-function openHelp(kind, n) {
-  const same = (h) => h.kind === kind && h.n === n && (kind !== "look" || h.scene === sceneNow());
+function openHelp(kind, n, list) {
+  const same = (h) => h.kind === kind && h.n === n && String(h.list) === String(list) && (kind !== "look" || h.scene === sceneNow());
   if (help && !same(help)) fold();
   past = past.filter((h) => !same(h));
-  help = { kind, n, scene: sceneNow() };
+  help = { kind, n, list, scene: sceneNow() };
 }
 const line = () => lesson.items[state.at];
 const number = () => state.at + 1;
@@ -485,25 +486,32 @@ const toggle = () => {
   run();
 };
 
-function goBack() {
-  const on = going();
+// 다른 문장의 처음으로 옮긴다. 듣던 중이면 이어서 튼다. 건너뛴 문장의 AI 설명은 나오지 않는다
+function goTo(at, play = going()) {
   held = null;
   replaying = 0;
-  if (state.on) remember("stuck", number());
   hush();
   fold();
-  state.at = Math.max(0, state.at - 1);
+  state.at = at;
   phase = "line";
   told = 0;
   backTo = line().time[0];
   seek(backTo);
   save();
-  if (on) run();
-  else draw();
+  if (play) run();
+  else pause();
+  drawTestButton();
+}
+function goBack() {
+  if (state.on) remember("stuck", number());
+  goTo(Math.max(0, state.at - 1));
+}
+function goNext() {
+  if (number() < lesson.items.length) goTo(state.at + 1);
 }
 
 // 도움말을 읽는다. 강의를 듣던 중이었으면 다 읽고 나서 강의로 돌아간다
-function readHelp(kind, n) {
+function readHelp(kind, n, list = help && help.kind === kind && help.n === n ? help.list : undefined) {
   if (folded) foldAi(false);
   comeBack = going();
   if (kind !== "screen") backTo = timeOf(number())[0];
@@ -511,8 +519,8 @@ function readHelp(kind, n) {
   else if (comeBack) rewind();
   hush();
   playing = false;
-  openHelp(kind, n);
-  say([["ai", helpWords()[0]]], () => {
+  openHelp(kind, n, list);
+  say(kind === "missed" ? [["ai", `${t("missedHelp")[0]}.`], ...linesOf(help).map((words, i) => ["ai", words[0], i])] : [["ai", helpWords()[0]]], () => {
     if (kind === "screen" && n === number()) told = n;
     if (comeBack) timer = setTimeout(run, 1500);
     else draw();
@@ -523,6 +531,8 @@ function readHelp(kind, n) {
 const slideOf = ({ kind, n, scene }) => (kind === "look" ? scene : lesson.items[n - 1].slide);
 const wordsFor = (item) => (item.kind === "look" ? lesson.screens[item.scene].describe : lesson.items[item.n - 1][item.kind]);
 const helpWords = () => wordsFor(help);
+// [방금 놓쳤어요]는 문장마다 한 줄, 다른 설명은 한 줄이다
+const linesOf = (item) => (item.kind === "missed" ? item.list.map((n) => lesson.items[n - 1].easy) : [wordsFor(item)]);
 // 지금 화면이 뭐예요? 설명한 뒤 멈춘 문장의 처음부터 이어 간다. 막혔던 곳에는 넣지 않는다
 function look() {
   readHelp("look", number());
@@ -530,6 +540,13 @@ function look() {
 function easy() {
   remember("stuck", number());
   readHelp("easy", number());
+}
+// 방금까지 들은 문장 3개의 쉬운 설명. 시작한 지 3초가 안 된 문장은 아직 안 들은 것으로 본다. 막혔던 곳에는 넣지 않는다
+function missed() {
+  const heardTo = video.currentTime - line().time[0] >= 3 ? number() : number() - 1;
+  const list = [heardTo - 2, heardTo - 1, heardTo].filter((n) => n > 0);
+  if (list.length) readHelp("missed", number(), list);
+  else setNote(resumeNote = t("missedNone"));
 }
 function skipAi() {
   if (playing && phase === "screen") { told = number(); phase = "line"; run(); }
@@ -694,9 +711,10 @@ function slide(kind, big, playingRecord = false, aspect = 1.6) {
 
 // 설명 하나에 표시는 한 줄: "AI 설명 · 번역 검토 전 · 틀렸어요".
 // 설명과 번역이 함께 있으면 [틀렸어요]를 누른 뒤 무엇이 틀렸는지 고른다
-function mark(n, explained, status) {
-  const save = (list) => () => {
-    remember(list, n);
+function mark(list, explained, status) {
+  const n = list.join(", ");
+  const save = (where) => () => {
+    list.forEach((one) => remember(where, one));
     if (status.contains(document.activeElement)) status.parentNode.querySelector(".wrong").focus();
     status.replaceChildren(...both(t("wrongSaved", n)));
   };
@@ -713,12 +731,10 @@ const translation = (words, className) => el("p", { className, lang: LANGS[lang(
 // AI 도움말 하나. 끝난 뒤 다시 보기에서도 쓴다
 function aiBox(item, buttons, status) {
   const { kind, n } = item;
-  const words = wordsFor(item);
   return [
     el("p", { className: "what" }, ...both(t(`${kind}Help`, n))),
-    el("p", { className: "say", textContent: words[0] }),
-    ...(lang() ? [translation(words, "say tr")] : []),
-    mark(n, true, status),
+    ...linesOf(item).flatMap((words) => [el("p", { className: "say", textContent: words[0] }), ...(lang() ? [translation(words, "say tr")] : [])]),
+    mark(item.list || [n], true, status),
     ...(buttons.length ? [el("div", { className: "buttons" }, ...buttons)] : []),
     status,
   ];
@@ -740,6 +756,10 @@ function drawTable({ title, head, rows }) {
     el("thead", {}, el("tr", {}, ...head.map((words) => (words[0] ? el("th", { scope: "col" }, ...(words[1] ? both(words) : words)) : el("td"))))),
     el("tbody", {}, ...rows.map((row) => el("tr", {}, ...row.map((words, i) => (i || !rowNames ? el("td", { textContent: words }) : el("th", { scope: "row", textContent: words })))))));
 }
+// AI 설명 칸을 밀어 올려 node가 맨 위에 보이게 한다
+function bringUp(node) {
+  if (node) for (const box of [$("help"), $("ai-body")]) box.scrollTop += node.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+}
 // 강의를 멈추고 AI 설명 칸에 표를 보여준다. [강의 이어 듣기]를 누르면 이어 간다
 function openTable() {
   if (phase === "screen") { phase = "line"; told = number(); } // 표로 보았으니 같은 설명을 또 읽지 않는다
@@ -748,19 +768,18 @@ function openTable() {
   pause();
   const { caption } = $("table");
   caption.focus({ preventScroll: true });
-  for (const box of [$("help"), $("ai-body")]) box.scrollTop += caption.getBoundingClientRect().top - box.getBoundingClientRect().top - 8; // 표가 바로 보이게
+  bringUp(caption);
 }
 function drawPast(item) {
   const { kind, n } = item;
   const status = el("p", { role: "status" });
-  const words = wordsFor(item);
-  return el("div", { className: "old" }, el("p", {}, ...both(t(`${kind}Help`, n))), el("p", { textContent: words[0] }),
-    ...(lang() ? [translation(words, "tr")] : []), mark(n, true, status), status);
+  return el("div", { className: "old" }, el("p", {}, ...both(t(`${kind}Help`, n))),
+    ...linesOf(item).flatMap((words) => [el("p", { textContent: words[0] }), ...(lang() ? [translation(words, "tr")] : [])]), mark(item.list || [n], true, status), status);
 }
 // 옆자리 AI 대화창: 지난 설명은 접어 두고, 지금 설명은 펼친다
 function drawChat(reading) {
   const { kind, n } = help || {};
-  const table = help && kind !== "easy" && tableOf(slideOf(help));
+  const table = ["screen", "look"].includes(kind) && tableOf(slideOf(help));
   $("help").replaceChildren(
     ...(help || past.length ? [] : [el("p", { className: "hint" }, ...both(t("hint")))]),
     ...(past.length ? [el("details", {}, el("summary", {}, ...both(t("past", past.length))), ...past.map(drawPast))] : []),
@@ -781,12 +800,28 @@ function todayWords(sentence) {
     ...found.map((words) => el("p", {}, `${words[0]} = `, el("span", { lang: LANGS[lang()], textContent: words[lang()] }))))];
 }
 
-// 진행 막대는 영상 시간만큼 찬다
+// "0분 24초"처럼 n번째 문장이 시작하는 영상 시간
+function clock(n) {
+  const from = Math.floor(timeOf(n)[0]);
+  return TEXT.clock.map((w) => w.replace("{m}", Math.floor(from / 60)).replace("{s}", from % 60));
+}
+// 진행 막대는 영상 시간만큼 차고, 한 문장씩 옮길 수 있다
 function drawBar() {
-  const percent = video.duration ? (video.currentTime / video.duration) * 100 : 0;
-  $("track").setAttribute("aria-valuenow", Math.round(percent));
-  $("track").setAttribute("aria-valuetext", `${number()} / ${lesson.items.length} 문장`);
-  $("track").firstChild.style.width = `${percent}%`;
+  const track = $("track");
+  track.firstChild.style.width = `${video.duration ? (video.currentTime / video.duration) * 100 : 0}%`;
+  const value = `${t("sentenceAt", number())[lang()]}, ${clock(number())[lang()]}`;
+  if (track.getAttribute("aria-valuetext") === value) return;
+  track.lang = LANGS[lang()];
+  track.setAttribute("aria-label", t("trackName")[lang()]);
+  track.setAttribute("aria-valuemax", lesson.items.length);
+  track.setAttribute("aria-valuenow", number());
+  track.setAttribute("aria-valuetext", value);
+}
+// 누른 곳의 문장 처음부터 튼다
+function pressBar(e) {
+  if (!video.duration || broken) return;
+  const box = $("track").getBoundingClientRect();
+  goTo(sentenceAt(((e.clientX - box.left) / box.width) * video.duration), true);
 }
 let drawnHelp = "";
 let drawnCaption = "";
@@ -802,11 +837,12 @@ function draw() {
   if ($("start").contains(document.activeElement) && (begun || broken)) $("play").focus();
   $("start").hidden = begun || broken;
   $("broken").hidden = !broken;
+  $("next").setAttribute("aria-disabled", String(number() === lesson.items.length)); // 마지막 문장에서는 누를 수 없다
   $("smaller").setAttribute("aria-disabled", String(state.size === 1)); // disabled로 하면 누르던 자리를 잃는다
   $("larger").setAttribute("aria-disabled", String(state.size === 3));
   label("full", document.fullscreenElement ? "fullOff" : "full");
   const reading = explaining;
-  const helpKey = [state.on, help && [help.kind, help.n, help.scene, Boolean(help.table)].join(), past.length, lang(), reading].join();
+  const helpKey = [state.on, help && [help.kind, help.n, help.list, help.scene, Boolean(help.table)].join(), past.length, lang(), reading].join();
   if (helpKey !== drawnHelp) {
     const active = document.activeElement;
     const focused = $("help").contains(active) && active !== $("help");
@@ -831,7 +867,7 @@ function draw() {
       el("p", { textContent: now.line[0] }),
       ...(sound ? [el("p", { id: "sound", textContent: quote[0] })] : []),
       ...(lang() ? [translation(now.line, "tr"), ...(sound ? [translation(quote, "tr")] : []), ...todayWords(now.line[0])] : []),
-      ...(sound || lang() ? [mark(number(), Boolean(sound), status)] : []), status);
+      ...(sound || lang() ? [mark([number()], Boolean(sound), status)] : []), status);
   }
   $("caption").className = `size${state.on ? state.size : 1}`;
   // 휴대폰에서 다 읽은 AI 설명 때문에 강의 자막이 가려지면, 설명을 접어 자리를 만든다
@@ -896,9 +932,9 @@ let afterBox = () => {}; // 창을 닫으면 할 일
 $("ask-box").addEventListener("close", () => { hush(); const then = afterBox; afterBox = () => {}; then(); });
 
 function questionText(n, typed) {
-  const list = (what, numbers) => (numbers.length ? ` AI ${what}이 틀린 것 같은 문장: ${numbers.map((w) => `${w}번째`).join(", ")}` : "");
+  const list = (what, numbers) => (numbers.length ? ` AI ${what}이 틀린 것 같은 부분: ${numbers.map((w) => clock(w)[0]).join(", ")}` : "");
   const wrong = list("설명", state.wrong) + list("번역", state.wrongTr);
-  return `교수님, 안녕하세요. '${lesson.title}' 강의 ${n}번째 문장에서 질문이 있습니다. 강의 내용: ${lesson.items[n - 1].line[0]} 제가 궁금한 점: ${typed.trim() || "이 부분을 더 설명해 주세요."}${wrong}`;
+  return `교수님, 안녕하세요. '${lesson.title}' 강의 ${clock(n)[0]} 부분에서 질문이 있습니다. 강의 내용: ${lesson.items[n - 1].line[0]} 제가 궁금한 점: ${typed.trim() || "이 부분을 더 설명해 주세요."}${wrong}`;
 }
 function openAsk(n, then) {
   const typed = el("textarea", { id: "typed", rows: 2 });
@@ -916,14 +952,14 @@ function openAsk(n, then) {
     say([["ai", words[0]]]);
   };
   $("ask-box").replaceChildren(
-    el("h2", { id: "ask-title" }, ...both(t("askTitle", n))),
+    el("h2", { id: "ask-title" }, ...both(TEXT.askTitle.map((w, i) => w.replace("{n}", clock(n)[i])))),
     el("label", { htmlFor: "typed" }, ...both(t("askInput"))), typed,
     el("label", { htmlFor: "result" }, ...both(t("askResult"))), result,
     el("div", { className: "buttons" }, button(t("copy"), copy, { className: "main", id: "copy" }), button(t("close"), () => $("ask-box").close())), status, ...unreviewed());
   afterBox = then;
   $("ask-box").showModal();
   typed.focus();
-  say([["ai", `${n}번째 문장 질문이에요. 궁금한 점을 적으세요. 비워 두어도 돼요. 탭을 두 번 누르면 복사하기 버튼이고, 이에스씨를 누르면 닫혀요.`]]);
+  say([["ai", `${clock(n)[0]} 부분 질문이에요. 궁금한 점을 적으세요. 비워 두어도 돼요. 탭을 두 번 누르면 복사하기 버튼이고, 이에스씨를 누르면 닫혀요.`]]);
 }
 // 강의를 멈추고 창을 연 뒤, 듣던 중이었으면 닫을 때 이어 간다
 function holdLecture() {
@@ -1221,7 +1257,10 @@ $("lang-en").onclick = () => pressLang(1);
 $("lang-vi").onclick = () => pressLang(2);
 $("play").onclick = $("start").onclick = toggle;
 $("prev").onclick = goBack;
+$("next").onclick = goNext;
+$("track").onclick = pressBar;
 $("easy").onclick = easy;
+$("missed").onclick = missed;
 $("ask").onclick = ask;
 $("look").onclick = look;
 $("change").onclick = () => openHelps(!open);
@@ -1235,8 +1274,8 @@ document.addEventListener("fullscreenchange", draw);
 $("key-guide").onclick = () => announce(KEY_GUIDE);
 $("keys").onclick = () => { touched = Date.now(); state.keys = !state.keys; save(); drawHelps(); if (screenNow() === "after") refresh(); };
 
-const LECTURE_KEYS = { Space: toggle, ArrowLeft: goBack };
-const AI_KEYS = { KeyE: easy, KeyW: look, KeyB: () => pressHelp(1), KeyQ: ask, KeyS: skipAi, KeyH: listenHelp };
+const LECTURE_KEYS = { Space: toggle, ArrowLeft: goBack, ArrowRight: goNext };
+const AI_KEYS = { KeyE: easy, KeyR: missed, KeyW: look, KeyB: () => pressHelp(1), KeyQ: ask, KeyS: skipAi, KeyH: listenHelp };
 const AI_SIGNS = { "+": () => resize(1), "=": () => resize(1), "-": () => resize(-1) };
 document.addEventListener("keydown", (e) => {
   if (testBox.open) return testKey(e); // TEST에서는 다른 단축키를 쓰지 않는다
@@ -1250,6 +1289,13 @@ document.addEventListener("keydown", (e) => {
   const target = e.target instanceof HTMLElement ? e.target : document.body;
   if (target.matches("button, summary") && ["Space", "Enter", "NumpadEnter"].includes(e.code)) {
     if (e.repeat) e.preventDefault();
+    return;
+  }
+  // 진행 막대에서는 화살표가 한 문장씩 옮기기만 한다 (막혔던 곳으로 남기지 않는다)
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[e.code];
+  if (target === $("track") && step && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    e.preventDefault();
+    if (lesson.items[state.at + step]) goTo(state.at + step);
     return;
   }
   if (!state.keys || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || $("ask-box").open) return;

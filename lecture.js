@@ -83,7 +83,10 @@ const TEXT = {
   wrongHelp: ["설명", "Explanation", "Giải thích"],
   wrongTr: ["번역", "Translation", "Bản dịch"],
   wrongSaved: ["{n}번째 문장을 기억했어요. 질문을 만들 때 함께 넣을게요.", "Sentence {n} is saved. It will be added to your question.", "Đã ghi nhớ câu {n}. Câu này sẽ được thêm vào câu hỏi của bạn."],
-  askTitle: ["{n}번째 문장 질문하기", "Ask about sentence {n}", "Đặt câu hỏi về câu {n}"],
+  askTitle: ["{n} 부분 질문하기", "Ask about the part at {n}", "Đặt câu hỏi về đoạn {n}"],
+  clock: ["{m}분 {s}초", "{m} min {s} sec", "{m} phút {s} giây"],
+  sentenceAt: ["{n}번째 문장", "Sentence {n}", "Câu {n}"],
+  trackName: ["강의 위치", "Lecture position", "Vị trí bài giảng"],
   askInput: ["궁금한 점 (비워 두어도 돼요)", "What you want to ask (you can leave it empty)", "Điều bạn muốn hỏi (có thể để trống)"],
   askResult: ["교수님께 보낼 글", "Message to your professor", "Nội dung gửi giáo sư"],
   copy: ["복사하기", "Copy", "Sao chép"],
@@ -139,6 +142,7 @@ const TEXT = {
   play: ["재생", "Play", "Phát"],
   pause: ["멈춤", "Pause", "Dừng"],
   prev: ["앞 문장", "Previous", "Câu trước"],
+  next: ["다음 문장", "Next", "Câu sau"],
   speedSlow: ["속도 느리게", "Speed: slow", "Tốc độ: chậm"],
   speedNormal: ["속도 보통", "Speed: normal", "Tốc độ: vừa"],
   speedFast: ["속도 빠르게", "Speed: fast", "Tốc độ: nhanh"],
@@ -155,6 +159,9 @@ const TEXT = {
   ai: ["옆자리 AI", "AI next to you", "AI cạnh bạn"],
   aiOff: ["옆자리 AI 끄기", "Turn off", "Tắt"],
   easy: ["쉽게", "Easy words", "Dễ hiểu"],
+  missed: ["방금 놓쳤어요", "I missed that", "Tôi vừa bỏ lỡ"],
+  missedHelp: ["방금 이런 내용이었어요", "Here is what you missed", "Đây là nội dung vừa rồi"],
+  missedNone: ["아직 지나간 문장이 없어요.", "No sentence has passed yet.", "Chưa có câu nào đi qua."],
   look: ["지금 화면이 뭐예요?", "What's on screen?", "Màn hình có gì?"],
   ask: ["질문", "Question", "Câu hỏi"],
   hint: ["강의가 막히면 [쉽게]를 누르세요. AI 설명이 여기에 나와요.", "Stuck? Press \"Easy words\".", "Nếu không hiểu, hãy nhấn \"Dễ hiểu\"."],
@@ -189,14 +196,14 @@ const TEXT = {
   item: ["항목", "Item", "Mục"],
   amount: ["금액", "Amount", "Số tiền"],
   keyList: ["단축키", "Shortcut keys", "Phím tắt"],
-  keyHelp: ["Alt+A 옆자리 AI 켜기/끄기, 1~4 도움 켜기/끄기, Space 재생/멈춤, ← 앞 문장, E 쉽게, W 지금 화면이 뭐예요?, B 크게, + - 자막 크기, Q 질문, S AI 설명 건너뛰기, H 도움말 듣기", "Alt+A AI on/off, 1~4 help on/off, Space play/pause, ← previous, E easy words, W what's on screen?, B bigger view, + - caption size, Q question, S skip the AI explanation, H hear the help", "Alt+A bật/tắt AI, 1~4 bật/tắt trợ giúp, Space phát/dừng, ← câu trước, E dễ hiểu, W màn hình có gì?, B phóng to, + - cỡ phụ đề, Q câu hỏi, S bỏ qua giải thích của AI, H nghe hướng dẫn"],
+  keyHelp: ["Alt+A 옆자리 AI 켜기/끄기, 1~4 도움 켜기/끄기, Space 재생/멈춤, ← 앞 문장, → 다음 문장, E 쉽게, R 방금 놓쳤어요, W 지금 화면이 뭐예요?, B 크게, + - 자막 크기, Q 질문, S AI 설명 건너뛰기, H 도움말 듣기", "Alt+A AI on/off, 1~4 help on/off, Space play/pause, ← previous, → next, E easy words, R I missed that, W what's on screen?, B bigger view, + - caption size, Q question, S skip the AI explanation, H hear the help", "Alt+A bật/tắt AI, 1~4 bật/tắt trợ giúp, Space phát/dừng, ← câu trước, → câu sau, E dễ hiểu, R tôi vừa bỏ lỡ, W màn hình có gì?, B phóng to, + - cỡ phụ đề, Q câu hỏi, S bỏ qua giải thích của AI, H nghe hướng dẫn"],
   keysOn: ["단축키 켬", "Shortcut keys: on", "Phím tắt: bật"],
   keysOff: ["단축키 끔", "Shortcut keys: off", "Phím tắt: tắt"],
   keyGuide: ["단축키 안내 듣기", "Hear the shortcut keys", "Nghe hướng dẫn phím tắt"],
 };
 
 // 늘 같은 자리에 있는 글: index.html의 id와 위의 글
-const LABELS = { site: "site", footer: "footer", "nav-title": "lessons", start: "start", prev: "prev", broken: "broken", "ai-title": "ai", "ai-off": "aiOff", easy: "easy", look: "look", ask: "ask", more: "more", smaller: "smaller", larger: "larger", "key-list": "keyList", "key-help": "keyHelp", "key-guide": "keyGuide" };
+const LABELS = { site: "site", footer: "footer", "nav-title": "lessons", start: "start", prev: "prev", next: "next", broken: "broken", "ai-title": "ai", "ai-off": "aiOff", easy: "easy", missed: "missed", look: "look", ask: "ask", more: "more", smaller: "smaller", larger: "larger", "key-list": "keyList", "key-help": "keyHelp", "key-guide": "keyGuide" };
 
 // 오늘의 말: 문장에 이 말이 있으면 번역과 짝지어 보여준다
 const WORDS = [
