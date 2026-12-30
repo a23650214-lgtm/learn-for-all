@@ -6,7 +6,7 @@
 <title>온라인 강의실(시범)</title>
 <!-- ?v= 뒤의 글자는 app.css, app.js, lecture.js, lessons.js를 고칠 때마다 바꾼다. 안 바꾸면 브라우저가 예전 파일을 섞어 쓴다 -->
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="app.css?v=b85e06d8">
+<link rel="stylesheet" href="app.css?v=e6a0afd2">
 </head>
 <body>
 <header>
@@ -39,19 +39,23 @@
         </div>
         <div class="used"><p id="used"></p><button type="button" id="change"></button></div>
         <div id="helps">
-          <div id="switches"></div>
-          <div class="sizes">
-            <button type="button" id="smaller" aria-label="자막 작게">자막−</button>
-            <button type="button" id="larger" aria-label="자막 크게">자막+</button>
-          </div>
+          <!-- 도움 4개 다음 Tab이 바로 강의로 가도록 앞에 둔다 -->
           <details>
-            <summary id="key-list">단축키</summary>
-            <p id="key-help">Alt+A 옆자리 AI 켜기/끄기, 1~4 도움 켜기/끄기, Space 재생/멈춤, ← 앞 문장, E 쉽게, W 지금 화면이 뭐예요?, B 크게, + - 자막 크기, Q 질문, S AI 설명 건너뛰기, H 도움말 듣기</p>
-            <div class="buttons">
-              <button type="button" id="keys"></button>
-              <button type="button" id="key-guide">단축키 안내 듣기</button>
+            <summary id="more">더 보기</summary>
+            <div class="sizes">
+              <button type="button" id="smaller" aria-label="자막 작게">자막−</button>
+              <button type="button" id="larger" aria-label="자막 크게">자막+</button>
             </div>
+            <details>
+              <summary id="key-list">단축키</summary>
+              <p id="key-help">Alt+A 옆자리 AI 켜기/끄기, 1~4 도움 켜기/끄기, Space 재생/멈춤, ← 앞 문장, E 쉽게, W 지금 화면이 뭐예요?, B 크게, + - 자막 크기, Q 질문, S AI 설명 건너뛰기, H 도움말 듣기</p>
+              <div class="buttons">
+                <button type="button" id="keys"></button>
+                <button type="button" id="key-guide">단축키 안내 듣기</button>
+              </div>
+            </details>
           </details>
+          <div id="switches"></div>
         </div>
       </div>
     </aside>
@@ -100,8 +104,8 @@
 <dialog id="test" aria-labelledby="test-title"></dialog>
 
 <noscript>브라우저의 자바스크립트를 켜 주세요.</noscript>
-<script src="lecture.js?v=b85e06d8"></script>
-<script src="lessons.js?v=b85e06d8"></script>
-<script src="app.js?v=b85e06d8"></script>
+<script src="lecture.js?v=e6a0afd2"></script>
+<script src="lessons.js?v=e6a0afd2"></script>
+<script src="app.js?v=e6a0afd2"></script>
 </body>
 </html>

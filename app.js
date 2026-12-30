@@ -59,7 +59,7 @@ try {
   for (const k of ["on", "screen", "big", "sound", "keys", "quiet"]) if (typeof saved[k] === "boolean") state[k] = saved[k];
   if (whole(saved.lang, 0, 2)) state.lang = saved.lang;
   if (whole(saved.size, 1, 3)) state.size = saved.size;
-  if (whole(saved.speed, 0, 2)) state.speed = saved.speed;
+  if (whole(saved.speed, 0, 3)) state.speed = saved.speed;
   if (whole(saved.week, 1, 4)) state.week = saved.week;
   for (const n in WEEKS) weeks[n] = readWeek(saved.weeks ? saved.weeks[n] : n === "1" && saved, WEEKS[n].items.length); // 예전에 저장한 것은 1주차다
 } catch { /* 저장된 것이 없거나 읽을 수 없으면 처음부터 */ }
@@ -102,7 +102,7 @@ function setNote(words) {
 
 const synth = window.speechSynthesis;
 const PITCH = 1.25; // AI 목소리는 높게
-const SPEEDS = [["느리게", 0.75], ["보통", 1], ["빠르게", 1.3]];
+const SPEEDS = [["느리게", 0.75], ["보통", 1], ["빠르게", 1.3], ["아주 빠르게", 1.7]];
 let turn = 0; // 새로 읽거나 멈출 때마다 바뀐다. 예전 소리는 뒤를 이어 가지 못한다
 let timer = 0;
 let speech = null;
@@ -330,7 +330,7 @@ function foldAi(value) {
   drawHelps();
   draw();
 }
-function turnOn() {
+function turnOn(aloud) {
   if (state.on) return;
   state.on = true;
   open = true;
@@ -339,8 +339,13 @@ function turnOn() {
   save();
   drawHelps();
   if (screenNow() === "after") drawEnd();
-  $("ai-title").focus({ preventScroll: true });
-  announce(`옆자리 AI를 켰어요.${state.keys ? " 1번을 누르면 화면을 말로 설명해요." : ""}`);
+  // 켜진 도움이 없으면 Enter 한 번으로 화면 설명을 켤 수 있게 첫 스위치로 간다
+  const none = !HELPS.some((h) => h.short());
+  (none ? $("switches").firstChild : $("ai-title")).focus({ preventScroll: true });
+  // 버튼으로 켰으면 화면 읽기 프로그램이 읽으므로 말하지 않는다
+  if (aloud) announce(`옆자리 AI를 켰어요.${none ? " Enter를 누르면 화면을 말로 설명해요." : ""}`);
+  else if (screenNow() === "lecture") draw();
+  else hush();
 }
 // AI가 말하던 중이면 바로 멈추고 강의로 돌아간다. 강의 소리가 나오던 중이면 끊지 않는다
 function turnOff() {
@@ -376,7 +381,7 @@ function pressLang(n) {
   hush();
   $(`lang-${LANGS[n]}`).focus();
 }
-const toggleAi = () => (state.on ? turnOff() : turnOn());
+const toggleAi = () => (state.on ? turnOff() : turnOn(true)); // Alt+A
 function pressHelp(i, aloud) {
   touched = Date.now();
   HELPS[i].press();
@@ -443,6 +448,7 @@ function run() {
   }
   playing = true;
   comeBack = false;
+  if (help) help.table = false;
   if (noteWords === resumeNote) setNote(null);
   if (backTo !== null) {
     seek(backTo);
@@ -717,6 +723,33 @@ function aiBox(item, buttons, status) {
     status,
   ];
 }
+// 그래프, 표, 계산식 화면을 진짜 표로 바꾼 것 { title, head, rows }. 다른 화면은 없다.
+// 2~4주차 내용은 lessons.js에 있는 그대로 쓴다
+const columns = (...keys) => keys.map((key) => t(key));
+function tableOf(scene) {
+  if (state.week === 1) return { graph: { title: "매출", head: columns("month", "sales"), rows: [["3월", "100만 원"], ["6월", "300만 원"]] },
+    table: { title: "재료비", head: columns("month", "costs"), rows: [["3월", "30만 원"], ["6월", "120만 원"]] } }[scene];
+  const { type, heading, head, rows, result, labels, values, unit } = lesson.screens[scene];
+  if (type === "line") return { title: heading, head: columns("time", "customers"), rows: labels.map((name, i) => [name, `${values[i]}${unit}`]) };
+  if (type === "formula") return { title: heading, head: columns("item", "amount"), rows: [...rows, result] };
+  if (type === "table") return { title: heading, head: head.map((name) => [name]), rows };
+}
+function drawTable({ title, head, rows }) {
+  const rowNames = rows.every((row) => /\d/.test(row[1])); // 첫 칸이 그 줄의 이름인 표
+  return el("table", { id: "table" }, el("caption", { tabIndex: -1, textContent: title }),
+    el("thead", {}, el("tr", {}, ...head.map((words) => (words[0] ? el("th", { scope: "col" }, ...(words[1] ? both(words) : words)) : el("td"))))),
+    el("tbody", {}, ...rows.map((row) => el("tr", {}, ...row.map((words, i) => (i || !rowNames ? el("td", { textContent: words }) : el("th", { scope: "row", textContent: words })))))));
+}
+// 강의를 멈추고 AI 설명 칸에 표를 보여준다. [강의 이어 듣기]를 누르면 이어 간다
+function openTable() {
+  if (phase === "screen") { phase = "line"; told = number(); } // 표로 보았으니 같은 설명을 또 읽지 않는다
+  else if (going()) rewind();
+  help.table = true;
+  pause();
+  const { caption } = $("table");
+  caption.focus({ preventScroll: true });
+  for (const box of [$("help"), $("ai-body")]) box.scrollTop += caption.getBoundingClientRect().top - box.getBoundingClientRect().top - 8; // 표가 바로 보이게
+}
 function drawPast(item) {
   const { kind, n } = item;
   const status = el("p", { role: "status" });
@@ -727,14 +760,17 @@ function drawPast(item) {
 // 옆자리 AI 대화창: 지난 설명은 접어 두고, 지금 설명은 펼친다
 function drawChat(reading) {
   const { kind, n } = help || {};
+  const table = help && kind !== "easy" && tableOf(slideOf(help));
   $("help").replaceChildren(
     ...(help || past.length ? [] : [el("p", { className: "hint" }, ...both(t("hint")))]),
     ...(past.length ? [el("details", {}, el("summary", {}, ...both(t("past", past.length))), ...past.map(drawPast))] : []),
-    ...(help ? [el("div", { className: "ai" }, ...aiBox(help, [
+    ...(!help ? [] : [el("div", { className: "ai" }, ...aiBox(help, [
       ...(reading ? [button(t("skipAi"), skipAi)] : []),
+      ...(table && !help.table ? [button(t("seeTable"), openTable)] : []),
       button(t("again"), () => readHelp(kind, n)),
-      ...(kind !== "screen" && !reading ? [button(t("resume"), run)] : []),
-    ], el("p", { role: "status" })))] : []));
+      ...(help.table ? [button(t("resume"), () => { run(); $("play").focus(); })] : kind !== "screen" && !reading ? [button(t("resume"), run)] : []),
+    ], el("p", { role: "status" })))]));
+  if (help && help.table) $("help").querySelector(".ai > .buttons").before(drawTable(table));
 }
 
 // 오늘의 말: 지금 문장에 나온 말을 번역과 짝지어 준다. 먼저 나온 순서로 두 개까지
@@ -758,7 +794,8 @@ function draw() {
   const now = line();
   drawBar();
   label("progress", "progress", `${number()} / ${lesson.items.length}`);
-  label("speed", ["speedSlow", "speedNormal", "speedFast"][state.speed]);
+  label("speed", ["speedSlow", "speedNormal", "speedFast", "speedVeryFast"][state.speed]);
+  $("speed").classList.toggle("long", state.speed === 3);
   $("play").replaceChildren(el("span", { className: going() ? "icon stop" : "icon" }), el("span", {}, ...both(t(going() ? "pause" : "play"))));
   $("play").disabled = broken;
   $("play").classList.toggle("main", begun);
@@ -769,7 +806,7 @@ function draw() {
   $("larger").setAttribute("aria-disabled", String(state.size === 3));
   label("full", document.fullscreenElement ? "fullOff" : "full");
   const reading = explaining;
-  const helpKey = [state.on, help && help.kind + help.n + help.scene, past.length, lang(), reading].join();
+  const helpKey = [state.on, help && [help.kind, help.n, help.scene, Boolean(help.table)].join(), past.length, lang(), reading].join();
   if (helpKey !== drawnHelp) {
     const active = document.activeElement;
     const focused = $("help").contains(active) && active !== $("help");
@@ -1178,7 +1215,7 @@ function openLesson() {
 weekButtons.forEach((b, i) => { b.onclick = () => openWeek(i + 1); });
 testButton.onclick = openTest;
 
-$("ai-on").onclick = turnOn;
+$("ai-on").onclick = () => turnOn(false);
 $("ai-off").onclick = turnOff;
 $("lang-en").onclick = () => pressLang(1);
 $("lang-vi").onclick = () => pressLang(2);
@@ -1191,7 +1228,7 @@ $("change").onclick = () => openHelps(!open);
 $("fold").onclick = () => foldAi(!folded);
 $("smaller").onclick = () => resize(-1);
 $("larger").onclick = () => resize(1);
-$("speed").onclick = () => { state.speed = (state.speed + 1) % 3; video.playbackRate = SPEEDS[state.speed][1]; save(); draw(); };
+$("speed").onclick = () => { state.speed = (state.speed + 1) % SPEEDS.length; video.playbackRate = SPEEDS[state.speed][1]; save(); draw(); };
 $("full").hidden = !document.fullscreenEnabled; // 아이폰처럼 안 되는 기기에서는 숨긴다
 $("full").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : $("room").requestFullscreen()).catch(() => {});
 document.addEventListener("fullscreenchange", draw);

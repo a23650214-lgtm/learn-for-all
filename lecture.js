@@ -142,6 +142,7 @@ const TEXT = {
   speedSlow: ["속도 느리게", "Speed: slow", "Tốc độ: chậm"],
   speedNormal: ["속도 보통", "Speed: normal", "Tốc độ: vừa"],
   speedFast: ["속도 빠르게", "Speed: fast", "Tốc độ: nhanh"],
+  speedVeryFast: ["속도 아주 빠르게(1.7배)", "Speed: very fast (1.7x)", "Tốc độ: rất nhanh (1,7x)"],
   full: ["전체화면", "Full screen", "Toàn màn hình"],
   fullOff: ["전체화면 끄기", "Exit full screen", "Thoát toàn màn hình"],
   progress: ["{n} 문장", "Sentence {n}", "Câu {n}"],
@@ -178,6 +179,15 @@ const TEXT = {
   unfold: ["펼치기", "Open", "Mở ra"],
   smaller: ["자막−", "Captions −", "Phụ đề −"],
   larger: ["자막+", "Captions +", "Phụ đề +"],
+  more: ["더 보기", "More", "Xem thêm"],
+  seeTable: ["표로 하나씩 보기", "See it as a table", "Xem dạng bảng"],
+  month: ["달", "Month", "Tháng"],
+  sales: ["매출", "Sales", "Doanh thu"],
+  costs: ["재료비", "Ingredient costs", "Tiền nguyên liệu"],
+  time: ["시간", "Time", "Giờ"],
+  customers: ["손님 수", "Customers", "Số khách"],
+  item: ["항목", "Item", "Mục"],
+  amount: ["금액", "Amount", "Số tiền"],
   keyList: ["단축키", "Shortcut keys", "Phím tắt"],
   keyHelp: ["Alt+A 옆자리 AI 켜기/끄기, 1~4 도움 켜기/끄기, Space 재생/멈춤, ← 앞 문장, E 쉽게, W 지금 화면이 뭐예요?, B 크게, + - 자막 크기, Q 질문, S AI 설명 건너뛰기, H 도움말 듣기", "Alt+A AI on/off, 1~4 help on/off, Space play/pause, ← previous, E easy words, W what's on screen?, B bigger view, + - caption size, Q question, S skip the AI explanation, H hear the help", "Alt+A bật/tắt AI, 1~4 bật/tắt trợ giúp, Space phát/dừng, ← câu trước, E dễ hiểu, W màn hình có gì?, B phóng to, + - cỡ phụ đề, Q câu hỏi, S bỏ qua giải thích của AI, H nghe hướng dẫn"],
   keysOn: ["단축키 켬", "Shortcut keys: on", "Phím tắt: bật"],
@@ -186,7 +196,7 @@ const TEXT = {
 };
 
 // 늘 같은 자리에 있는 글: index.html의 id와 위의 글
-const LABELS = { site: "site", footer: "footer", "nav-title": "lessons", start: "start", prev: "prev", broken: "broken", "ai-title": "ai", "ai-off": "aiOff", easy: "easy", look: "look", ask: "ask", smaller: "smaller", larger: "larger", "key-list": "keyList", "key-help": "keyHelp", "key-guide": "keyGuide" };
+const LABELS = { site: "site", footer: "footer", "nav-title": "lessons", start: "start", prev: "prev", broken: "broken", "ai-title": "ai", "ai-off": "aiOff", easy: "easy", look: "look", ask: "ask", more: "more", smaller: "smaller", larger: "larger", "key-list": "keyList", "key-help": "keyHelp", "key-guide": "keyGuide" };
 
 // 오늘의 말: 문장에 이 말이 있으면 번역과 짝지어 보여준다
 const WORDS = [
