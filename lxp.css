@@ -106,10 +106,20 @@ button.pick[aria-pressed="true"] { border-color: var(--teal); background: #FFF6D
 [aria-pressed="true"] .check { border-color: var(--teal); background: var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3.4'/%3E%3C/svg%3E") center / contain; }
 #enter { min-height: 58px; border: 2px solid var(--navy); background: var(--yellow); color: var(--navy); font-size: 1.25em; font-weight: 800; }
 
+/* 언어 버튼 */
+.lang-bar { position: absolute; top: 0.8rem; right: 1.2rem; display: flex; gap: 0.4rem; }
+.lang-bar button { min-height: 44px; padding: 0.1rem 1rem; border-color: #7C8A8D; border-radius: 999px; background: #FFFFFF; color: var(--navy); }
+.lang-bar button[aria-pressed="true"] { border-color: var(--navy); background: var(--yellow); }
+.door { padding-top: 4.4rem !important; }
+.door :focus-visible { outline-color: var(--yellow); }
+.ticket :focus-visible { outline-color: var(--teal); }
+.room > header { position: relative; padding-inline-end: 21rem !important; min-height: 3.6rem; }
+.room .lang-bar { top: 0.35rem; }
+
 /* 로그인 */
 .field { position: relative; }
 .field input { width: 100%; min-height: 56px; margin-top: 0.2rem; padding: 0.4rem 1rem; border: 1.5px solid #8A8F94; border-radius: 12px; background: #FFFFFF; color: var(--navy); font: inherit; font-size: 1.2em; letter-spacing: 0.12em; }
-.field .eye { position: absolute; right: 7px; bottom: 7px; min-height: 42px; border-color: transparent; }
+.field .eye { position: absolute; right: 4px; bottom: 4px; min-height: 48px; padding-block: 0; border-color: transparent; background: transparent; }
 #login { min-height: 58px; margin-top: 0.3rem; background: var(--teal); color: #FFFFFF; font-size: 1.25em; }
 #login-note:empty { display: none; }
 #login-note { padding: 0.5rem 0.8rem; border-radius: 10px; background: #FFF6D6; font-weight: 700; }
@@ -139,7 +149,7 @@ button.pick[aria-pressed="true"] { border-color: var(--teal); background: #FFF6D
 #home .state { display: inline-block; justify-self: start; min-width: 0; font-size: 0.9em; font-weight: 700; color: #4A4F55; }
 #home .state.s1 { color: var(--teal); } #home .state.s2 { color: #0B5CC4; }
 .card.now { border: 4px solid var(--yellow); box-shadow: 0 0 0 2px var(--navy); }
-.flag { justify-self: start; padding: 0.15rem 0.7rem; border-radius: 999px; background: var(--yellow); font-weight: 800; }
+.flag { justify-self: start; padding: 0.2rem 0.8rem; border-radius: 14px; background: var(--yellow); font-weight: 800; }
 .rows { border-top: 1.5px solid var(--navy); }
 .row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) 6rem 7.5rem; align-items: center; gap: 0.6rem; width: 100%; min-height: 56px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--navy); font-weight: 400; text-align: start; }
 .row:hover { background: var(--side); }
@@ -202,6 +212,13 @@ button.pick[aria-pressed="true"] { border-color: var(--teal); background: #FFF6D
 
 /* [크게 보기]의 판서는 예전 글씨체를 그대로 쓴다. 새 글씨체는 폭이 좁아서 글자가 작아 보인다 */
 #board { font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; letter-spacing: normal; }
+
+@media (max-width: 800px) {
+  .lang-bar { top: 0.5rem; right: 0.7rem; left: 0.7rem; }
+  .lang-bar button { flex: 1; padding: 0.1rem 0.3rem; }
+  .door { padding-top: 3.7rem !important; }
+  .room > header { padding: 3.4rem 0.8rem 0.4rem !important; }
+}
 
 /* 화면이 좁으면 내 강의실의 [옆자리 AI]를 맨 아래 가로 버튼으로 둔다. 강의 제목을 가리지 않고, 끝까지 내리면 목록도 다 보인다 */
 @media (max-width: 1099px) {

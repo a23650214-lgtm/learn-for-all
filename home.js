@@ -72,9 +72,16 @@
     '<path d="M52 112l32-34 26 16 30-52 24 40 24-14M52 124h140" />',
     '<path d="M76 66h22l28-22v72l-28-22H76zM142 62q16 18 0 36M158 48q30 32 0 64" />',
   ];
+  // 이 두 화면에서는 고른 언어를 크게, 한국어를 작게 보여준다. 강의에서는 한국어가 크고 번역이 작다
+  const both = (words) => (lang() && words[lang()] ? [el("span", { lang: LANGS[lang()], textContent: words[lang()] }), el("span", { className: "tr", lang: "ko", textContent: words[0] })] : [words[0]]);
+  const el2 = (words) => (lang() ? words[lang()] : words[0]);
   const STORE = "next-seat-home";
   let first = false;
-  try { first = Boolean(JSON.parse(localStorage.getItem(STORE)).first); } catch { /* 처음 온 사람 */ }
+  let known = false;
+  try { const saved = JSON.parse(localStorage.getItem(STORE)); known = Boolean(saved); first = Boolean(saved.first); } catch { /* 처음 온 사람 */ }
+  // 처음 왔는데 브라우저가 한국어가 아니면 그 언어로 연다. 베트남어가 아니면 영어로 연다
+  const mother = (navigator.language || "ko").slice(0, 2);
+  if (!known && !state.lang && mother !== "ko") Object.assign(state, { on: true, lang: mother === "vi" ? 2 : 1 });
   const wanted = Number(new URLSearchParams(location.search).get("week")); // 문자로 받은 ?week=2 주소
   let where = "door"; // door(들어가는 화면), room(내 강의실), lecture(강의)
   let answer = null; // 내 강의실에서 물어본 것의 답
@@ -108,6 +115,21 @@
     rail.replaceChildren(item("room", "i-room", "room", goRoom), item("lecture", "i-lecture", "lecture", () => goLecture(state.week)), item("door", "i-door", "door", () => goDoor()));
   }
 
+  /* ---------- 언어: 어느 화면에서든 오른쪽 위에 있다 ---------- */
+  function langBar() {
+    return el("div", { className: "lang-bar", role: "group", "aria-label": "언어 Language Ngôn ngữ" },
+      ...[["한국어", "ko"], ["English", "en"], ["Tiếng Việt", "vi"]].map(([name, code], n) => el("button", { type: "button", lang: code, textContent: name, "aria-pressed": String(lang() === n), onclick: () => {
+        state.lang = n;
+        state.on = n > 0 || anyHelp();
+        keep();
+        drawHelps();
+        answer = null;
+        if (where === "room") drawRoom();
+        else drawDoor("home-title");
+        home.querySelectorAll(".lang-bar button")[n].focus({ preventScroll: true });
+      } })));
+  }
+
   /* ---------- 들어가는 화면: 로그인이 먼저 나오고, [옆자리 AI]를 누르면 도움을 고른다 ----------
      아무 데도 로그인하지 않는 시범이다. 네 글자까지만 들어가고, 적은 것은 저장하거나 보내지 않는다 */
   const DEMO = "1234";
@@ -119,7 +141,7 @@
         el("p", { className: "brand" }, el("img", { src: "logo-icon.svg", alt: "", width: 44, height: 44 }), el("span", {}, ...both(W.ai))),
         el("img", { className: "chair", src: "character-hello.svg", alt: "" }),
         txt("h1", "hello", { tabIndex: -1, id: "home-title" }), txt("p", "hello2"),
-        btn("tryIt", trialRun, { className: "try" })), card));
+        btn("tryIt", trialRun, { className: "try" })), card, langBar()));
     const spot = focus === undefined ? $("home-title") : typeof focus === "number" ? home.querySelectorAll(".pick")[focus] : $(focus);
     spot.focus({ preventScroll: focus === undefined });
   }
@@ -141,7 +163,7 @@
       const plain = $("pw").type === "password";
       $("pw").type = plain ? "text" : "password";
       eye.replaceChildren(...both(W[plain ? "hide" : "show"]));
-    }, { className: "eye", "aria-label": "비밀번호 보기 또는 숨기기" });
+    }, { className: "eye", "aria-label": lang() ? "" : "비밀번호 보기 또는 숨기기" });
     pw.append(eye);
     const go = btn("login", tryLogin, { id: "login" });
     go.onfocus = () => { if (guided()) talk("로그인 버튼이에요. Enter를 누르면 내 강의실로 들어가요."); };
@@ -209,7 +231,7 @@
       art.innerHTML = `<svg viewBox="0 0 240 150"><circle cx="200" cy="10" r="95"/><circle cx="30" cy="150" r="80"/><g>${ART[n - 1]}</g></svg>`;
       return el("li", {}, el("button", { type: "button", className: `card${n === now ? " now" : ""}`, onclick: () => goLecture(n) }, art,
         el("span", { className: "body" }, el("span", { className: "n", textContent: n }),
-          el("span", { className: "meta" }, ...both(w("week", n)), ` · ${LENGTH[n - 1]}`),
+          el("span", { className: "meta" }, ...both(w("week", n)), ` · ${lang() ? LENGTH[n - 1].replace("분", "m").replace("초", "s") : LENGTH[n - 1]}`),
           el("b", {}, ...title(n)), el("span", { className: `state s${status(n)}` }, ...both(W[`s${status(n)}`])),
           ...(n === now ? [el("span", { className: "flag" }, ...both(first ? W.here : W.next))] : []))));
     });
@@ -223,11 +245,11 @@
         : [el("p", {}, ...both(W.next)), el("p", { className: "say" }, `${now}. `, ...title(now))]),
       ...(now ? [btn("go", () => goLecture(now), { className: "go" })] : [])),
       el("div", { className: "asks" }, btn("which", () => reply("whichA")), btn("how", () => reply("howA")), btn("read", () => talk(roomWords()))),
-      el("div", { className: "used" }, el("p", {}, `${W.on[0]}: ${used.map((u) => u[0]).join(", ") || W.none[0]}`), btn("change", () => goDoor(true))),
+      el("div", { className: "used" }, el("p", {}, `${el2(W.on)}: ${used.map((u) => (u.length > 1 ? el2(u) : u[0])).join(", ") || el2(W.none)}`), btn("change", () => goDoor(true))),
       ...(lang() ? [txt("p", "unrev", { className: "small" })] : []));
     const knob = state.on ? null : el("button", { type: "button", id: "guide-on", "aria-label": "옆자리 AI 켜기", onclick: () => { state.on = true; keep(); drawHelps(); drawRoom(true); } }, el("img", { src: "logo-icon.svg", alt: "", width: 32, height: 32 }), "옆자리 ", el("span", { textContent: "AI" }));
     home.replaceChildren(el("div", { className: `room${state.on ? " with" : ""}` },
-      el("header", {}, el("p", {}, ...both(W.demo)), txt("h1", "room", { tabIndex: -1, id: "home-title" })),
+      el("header", {}, el("p", {}, ...both(W.demo)), txt("h1", "room", { tabIndex: -1, id: "home-title" }), langBar()),
       el("main", {}, txt("p", "course", { className: "course" }), txt("h2", "cards"), el("ol", { className: "cards" }, ...cards),
         txt("h2", "todo"), rows.length ? el("ul", { className: "rows" }, ...rows) : txt("p", "allDone")),
       ...(panel ? [panel] : [knob])));
