@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>온라인 강의실(시범)</title>
 <!-- ?v= 뒤의 글자는 app.css, app.js, lecture.js, lessons.js를 고칠 때마다 바꾼다. 안 바꾸면 브라우저가 예전 파일을 섞어 쓴다 -->
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="app.css?v=3dd6ef71">
+<link rel="icon" type="image/svg+xml" href="logo-icon.svg">
+<link rel="stylesheet" href="app.css?v=22ce8831">
 </head>
 <body>
 <header>
@@ -17,7 +17,7 @@
 <div id="class">
   <!-- 전체화면으로 볼 때도 강의와 옆자리 AI가 함께 있다 -->
   <div id="room">
-    <button type="button" id="ai-on" aria-label="옆자리 AI 켜기" aria-keyshortcuts="Alt+A">옆자리 <span>AI</span></button>
+    <button type="button" id="ai-on" aria-label="옆자리 AI 켜기" aria-keyshortcuts="Alt+A"><img src="logo-icon.svg" alt="" width="32" height="32">옆자리 <span>AI</span></button>
     <!-- 맨 위 줄 오른쪽에 보인다. Tab 순서는 [옆자리 AI 켜기] 다음이라 여기에 둔다 -->
     <div id="langs" role="group" aria-label="번역 자막 언어">
       <button type="button" id="lang-en" lang="en">English</button>
@@ -26,6 +26,7 @@
 
     <aside id="ai" aria-labelledby="ai-title" hidden>
       <div class="ai-top">
+        <img src="logo-icon.svg" alt="" width="28" height="28">
         <h2 id="ai-title" tabindex="-1">옆자리 AI</h2>
         <button type="button" id="fold"></button>
         <button type="button" id="ai-off" aria-keyshortcuts="Alt+A">옆자리 AI 끄기</button>
@@ -107,8 +108,8 @@
 <dialog id="test" aria-labelledby="test-title"></dialog>
 
 <noscript>브라우저의 자바스크립트를 켜 주세요.</noscript>
-<script src="lecture.js?v=3dd6ef71"></script>
-<script src="lessons.js?v=3dd6ef71"></script>
-<script src="app.js?v=3dd6ef71"></script>
+<script src="lecture.js?v=22ce8831"></script>
+<script src="lessons.js?v=22ce8831"></script>
+<script src="app.js?v=22ce8831"></script>
 </body>
 </html>
